@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 2.1.0
+
+- **Sair** ou **Esc** abre uma confirmação para voltar ao menu. Cancelar mantém a partida em andamento.
+- Ao atingir 50%, o jogo salva o tabuleiro e as jogadas restantes. Ao voltar, inclusive depois de fechar o jogo, você retoma desse ponto com seis vidas.
+- A campanha e cada dificuldade do Modo livre têm checkpoints independentes. No Modo livre, você pode retomar o mapa salvo ou sortear outro.
+- Vencer, esgotar as jogadas ou escolher começar do zero remove o checkpoint da partida.
+- As flechas saem 15% mais devagar. A próxima jogada continua disponível imediatamente.
+
 ## 2.0.0
 
 - A campanha passa de 10.000 para 2.000 fases em 200 capítulos, com chefões, estrelas e cinco estilos de flecha desbloqueáveis. O progresso anterior mantém o número da fase até o limite de 2.000.

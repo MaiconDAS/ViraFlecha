@@ -66,7 +66,20 @@ partial class Fluxo:Form{
  string ModeName(int id){return T(id==1?"easy":id==2?"medium":id==3?"hard":"campaign");}
  int mode,map;
  readonly int[] lastMap=new int[4];
- bool picker,exitHot;
+ bool picker,exitHot,confirmQuit,escHeld;
+ void AskQuit(bool open){
+ confirmQuit=open;hover=pressed=null;drag=false;down=Point.Empty;Capture=false;
+ Cursor=Cursors.Default;Sound(3);Invalidate();}
+ void DrawQuit(){
+ int x=W/2,y=H/2;
+ Box(0,0,W,H,Color.FromArgb(185,6,11,23),0);
+ Box(x-258,y-119,516,238,subtle,24);
+ Box(x-257,y-118,514,236,paper,23);
+ Label(T("quitTitle"),x,y-64,25,headline,true,true,460);
+ Label(T(checkpoint==null?"quitDetail":"quitSaved"),x,y-15,16,ink,true,false,462);
+ Button(FreshBox,T("exit"),false);
+ Button(ContinueBox,T("keepPlaying"),true);
+ }
  Rectangle FreeBox{get{return new Rectangle(W/2-329,H/2+153,295,43);}}
  Rectangle ModeBox(int i){return new Rectangle(W/2-203,H/2-107+79*(i-1),406,67);}
  void Shuffle(){
@@ -74,8 +87,8 @@ partial class Fluxo:Form{
  int next=draw.Next(1,previous==0?1501:1500);
  if(previous!=0&&next>=previous)next++;
  lastMap[mode]=map=next;Init(false);}
- void LeaveFree(){
- mode=map=0;menu=true;picker=false;Init(false);}
+ void ReturnToMenu(){
+ confirmQuit=false;mode=map=0;menu=true;picker=false;Init(false);}
  Board board;int level=1,lives,removed,moves;
  bool drag,failed,menu=true;
  Arrow pressed;double pressedAt;
@@ -86,11 +99,61 @@ partial class Fluxo:Form{
  bool choosing{get{return lives==0&&!exhausted&&checkpoint!=null;}}
  Rectangle ContinueBox{get{return new Rectangle(W/2+6,H/2+36,222,50);}}
  Rectangle FreshBox{get{return new Rectangle(W/2-228,H/2+36,222,50);}}
+ sealed class HalfSave {
+ public int id,moves,errors,combo;
+ public double elapsed;
+ public byte[] cells;
+ }
+ readonly HalfSave[] slots=new HalfSave[4];
+ int StageId{get{return mode==0?level:map;}}
+ HalfSave CurrentHalf{get{var v=slots[mode];return v!=null&&v.id==StageId?v:null;}}
+ string SlotPath(int slot){return prefs+".half2."+slot;}
+ void LoadSlots(){
+ for(int i=0;i<slots.Length;i++){
+ slots[i]=null;
+ if(!File.Exists(SlotPath(i)))continue;
+ try{
+ using(var r=new BinaryReader(File.OpenRead(SlotPath(i)))){
+ if(r.ReadInt32()!=1||r.ReadInt32()!=i)continue;
+ var v=new HalfSave{id=r.ReadInt32(),moves=r.ReadInt32(),errors=r.ReadInt32(),combo=r.ReadInt32(),elapsed=r.ReadDouble()};
+ if(v.id<1||v.id>(i==0?Total:1500)||i==0&&v.id!=level)continue;
+ var b=i==0?board:new Board(v.id,i);
+ v.cells=r.ReadBytes(b.a.Count);
+ int n=v.cells.Count(x=>x==1);
+ if(v.cells.Length!=b.a.Count||r.BaseStream.Position!=r.BaseStream.Length||v.cells.Any(x=>x>2)||
+ n*2<b.a.Count||n>=b.a.Count||v.moves<1||v.moves>n||v.moves>=b.a.Count-b.goal||
+ v.combo<1||v.combo>n||v.errors<0||v.errors>5||!(v.elapsed>=0&&v.elapsed<1e9))continue;
+ slots[i]=v;
+ }}catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
+ }}
+ void StoreHalf(){
+ var v=new HalfSave{id=StageId,moves=moves,errors=errors,combo=roundBest,elapsed=Math.Max(0,Now-roundStart),cells=checkpoint};
+ slots[mode]=v;
+ string dest=SlotPath(mode),tmp=dest+".tmp";
+ try{
+ using(var w=new BinaryWriter(File.Create(tmp))){
+ w.Write(1);w.Write(mode);w.Write(v.id);w.Write(v.moves);w.Write(v.errors);w.Write(v.combo);w.Write(v.elapsed);w.Write(v.cells);}
+ if(File.Exists(dest))File.Replace(tmp,dest,null);else File.Move(tmp,dest);
+ }catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
+ }
+ void ForgetHalf(){
+ checkpoint=null;savedRed=false;
+ if(CurrentHalf==null)return;
+ slots[mode]=null;
+ try{File.Delete(SlotPath(mode));}catch(IOException){failed=true;}catch(UnauthorizedAccessException){failed=true;}
+ }
+ void RestoreStage(HalfSave v){
+ checkpoint=v.cells;savedRemoved=checkpoint.Count(x=>x==1);savedMoves=v.moves;
+ savedRed=checkpoint.Contains((byte)2);
+ errors=v.errors;roundBest=v.combo;roundStart=Now-v.elapsed;reward=false;
+ ResumeHalf();
+ }
+ Rectangle DrawAnother(int i){var r=ModeBox(i);return new Rectangle(r.Right-151,r.Y+14,140,39);}
  void MarkHalf(){
  if(checkpoint!=null||removed*2<board.a.Count||modal)return;
  Sound(4);savedMoves=moves;savedRemoved=removed;
  checkpoint=board.a.Select(q=>(byte)(q.gone?1:q.red?2:0)).ToArray();
- savedRed=checkpoint.Contains((byte)2);
+ savedRed=checkpoint.Contains((byte)2);StoreHalf();
  }
  void ResumeHalf(){ClearLayer();
  for(int i=0;i<board.a.Count;i++){
@@ -111,11 +174,11 @@ partial class Fluxo:Form{
  void Init(bool read){
  checkpoint=null;savedRed=false;Cursor=Cursors.Default;
  if(read)try{int v=int.Parse(File.ReadAllText(path));if(v>=1&&v<=10000)level=Math.Min(v,Total);}catch{}
- impacts.Clear();board=new Board(mode==0?level:map,mode);ProfileMap();lives=6;removed=moves=0;finish=-10;
+ impacts.Clear();board=new Board(mode==0?level:map,mode);ProfileMap();if(read)LoadSlots();lives=6;removed=moves=0;finish=-10;
  drag=false;Capture=false;zoom=1;px=py=0;hover=pressed=null;down=Point.Empty;born=Now;LayoutBoard();Wake(.6);if(!menu)BeginRound();}
  void Advance(bool exit=false){
  if(mode!=0){
- if(exit)LeaveFree();else if(won)Shuffle();else Init(false);
+ if(exit)ReturnToMenu();else if(won)Shuffle();else Init(false);
  return;}
  bool final=won&&level==Total;
  if(won)level=final?1:level+1;
@@ -222,7 +285,7 @@ partial class Fluxo:Form{
  Rectangle LightBox{get{return new Rectangle(W/2-205,H/2-116,195,54);}}
  Rectangle DarkBox{get{return new Rectangle(W/2+10,H/2-116,195,54);}}
  Rectangle BackBox{get{return new Rectangle(W/2-104,H/2+(settings?168:146),208,43);}}
- void StartGame(){menu=false;BeginRound();hover=null;Cursor=Cursors.Default;Wake(.55);}
+ void StartGame(){menu=false;if(CurrentHalf!=null)RestoreStage(CurrentHalf);else BeginRound();hover=null;Cursor=Cursors.Default;Wake(.55);}
  void Button(Rectangle r,string title,bool primary){
  bool hot=r.Contains(PointToClient(MousePosition));
  Color c=primary?mint:panel;
@@ -236,7 +299,10 @@ partial class Fluxo:Form{
  if(picker){
  if(BackBox.Contains(p)){picker=false;Sound(3);Invalidate();return;}
  for(int i=1;i<=3;i++)if(ModeBox(i).Contains(p)){
- Sound(3);picker=false;mode=i;map=0;Shuffle();StartGame();return;}
+ Sound(3);picker=false;mode=i;map=0;
+ if(slots[i]!=null&&!DrawAnother(i).Contains(p)){map=lastMap[i]=slots[i].id;Init(false);}
+ else {if(slots[i]!=null)lastMap[i]=slots[i].id;Shuffle();}
+ StartGame();return;}
  return;}
  if(!settings&&FreeBox.Contains(p)){picker=true;Sound(3);Invalidate();return;}
  if(settings&&Slider.Contains(p)){sliding=true;Capture=true;SetVolume(p.X);return;}
@@ -266,6 +332,9 @@ partial class Fluxo:Form{
  Box(r.X,r.Y,r.Width,r.Height,hot?subtle:panel,14);
  for(int j=0;j<3;j++)Box(r.X+18+j*7,r.Y+40-j*6,4,9+j*6,j<i?accent:muted,2);
  Label(ModeName(i),r.X+56,r.Y+22,18,headline);
+ if(slots[i]!=null){
+ Label("#"+slots[i].id+"  •  "+T("checkpoint"),r.X+56,r.Y+46,14,mint,false,true,193);
+ Button(DrawAnother(i),T("draw"),false);continue;}
  Label((i==1?Dimensions(38,21):i==2?Dimensions(78,37):Dimensions(106,50))+"  •  "+T(i==1?"easyInfo":i==2?"mediumInfo":"hardInfo"),r.X+56,r.Y+46,14,ink,false,false,294);
  Label(RTL?"←":"→",r.Right-30,r.Y+32,22,accent,true);}
  Button(BackBox,T("back"),false);return;}
@@ -277,7 +346,7 @@ partial class Fluxo:Form{
  Box(x-329,y-128,656,1,subtle,0);
  ChapterPanel(x,y);
  Button(FreeBox,T("free"),false);
- Button(StartBox,T("start")+Forward,true);
+ Button(StartBox,T(CurrentHalf==null?"start":"restore")+Forward,true);
  Box(x-5,y-100,1,285,subtle,0);
  int a=x+24;
  Box(a-12,y-113,334,128,Color.FromArgb(110,panel),16);
@@ -319,6 +388,7 @@ partial class Fluxo:Form{
  return second-best<.028?null:result;
  }
 
+ const double ExitSpeed=.85;
  void Release(Arrow source){
  // Uma jogada pode destravar várias setas que já custaram uma vida.
  moves++;
@@ -331,7 +401,7 @@ partial class Fluxo:Form{
  int k=0;
  foreach(var q in group){
  q.absorbed=q!=source;q.gone=true;q.hit=0;q.start=time-.012+.104*batch+.045*k++;removed++;
- Wake(q.start-time+(q.absorbed?.19:.48));
+ Wake(q.start-time+(q.absorbed?.17:.46)/ExitSpeed+.025);
  }
  batch++;
  source=lives==6&&!savedRed?null:board.a.FirstOrDefault(q=>q.red&&!q.gone&&board.Block(q)==0);
@@ -353,27 +423,30 @@ partial class Fluxo:Form{
  impacts.Add(new Impact{lost=b.firstHit,last=lives==0,due=b.start+b.Approach-.023});
  }
  else {int before=removed;Release(b);roundBest=Math.Max(roundBest,removed-before);MarkHalf();}
- if(exhausted){checkpoint=null;Sound(7);}
+ if(exhausted){ForgetHalf();Sound(7);}
  if(modal)finish=Now;
- if(won){if(Boss){int old=Unlocked;bossWins=Math.Min(200,bossWins+1);reward=Unlocked>old;}Sound(5);Save();wins++;if(errors==0)perfect++;totalArrows+=removed;bestCombo=Math.Max(bestCombo,roundBest);WritePrefs();}Wake(modal?2.8:b.special?.54:b.hit==0?.48:.21);
+ if(won){ForgetHalf();if(Boss){int old=Unlocked;bossWins=Math.Min(200,bossWins+1);reward=Unlocked>old;}Sound(5);Save();wins++;if(errors==0)perfect++;totalArrows+=removed;bestCombo=Math.Max(bestCombo,roundBest);WritePrefs();}Wake(modal?2.8:b.special?.54:b.hit==0?.48:.21);
  }
  bool gridOn,gridKey;
- Rectangle FreeExit{get{return new Rectangle(16,H-38,112,31);}}
+ Rectangle QuitBox{get{return new Rectangle(16,H-38,112,31);}}
  Rectangle GridBox{get{return new Rectangle(W-151,H-39,134,32);}}
  void ToggleGrid(){
  gridOn=!gridOn;ClearLayer();WritePrefs();Sound(3);Invalidate();}
  protected override void OnKeyDown(KeyEventArgs e){
  if(e.KeyCode==Keys.Escape&&settings){settings=false;Invalidate();return;}
  if(e.KeyCode==Keys.Escape&&picker){picker=false;Invalidate();return;}
- if(e.KeyCode==Keys.Escape&&mode!=0){LeaveFree();return;}
+ if(e.KeyCode==Keys.Escape&&!menu&&!modal&&!Intro){
+ if(!escHeld)AskQuit(!confirmQuit);
+ escHeld=true;e.Handled=true;return;}
+ if(confirmQuit)return;
  if((e.KeyCode==Keys.D0||e.KeyCode==Keys.NumPad0)&&!menu&&!modal&&!Intro&&down.IsEmpty){
  zoom=1;px=py=0;hover=null;LayoutBoard();Invalidate();e.Handled=true;return;}
  if(e.KeyCode==Keys.G&&!e.Control&&!e.Alt&&!menu&&!modal&&!gridKey){gridKey=true;ToggleGrid();e.Handled=true;}
  base.OnKeyDown(e);}
  protected override void OnKeyUp(KeyEventArgs e){
- if(e.KeyCode==Keys.G)gridKey=false;base.OnKeyUp(e);}
+ if(e.KeyCode==Keys.Escape)escHeld=false;if(e.KeyCode==Keys.G)gridKey=false;base.OnKeyUp(e);}
  protected override void OnActivated(EventArgs e){base.OnActivated(e);fx.Focus(true);}
- protected override void OnDeactivate(EventArgs e){fx.Focus(false);gridKey=false;base.OnDeactivate(e);}
+ protected override void OnDeactivate(EventArgs e){fx.Focus(false);escHeld=gridKey=false;base.OnDeactivate(e);}
  void DrawGridSwitch(){
  var q=GridBox;
  Box(q.Left,q.Top,q.Width,q.Height,panel,11);
@@ -387,6 +460,11 @@ partial class Fluxo:Form{
  for(int row=0;row<board.n;row+=board.w)g.DrawLine(pen,P(row),P(row+board.w-1));
  }}
  protected override void OnMouseDown(MouseEventArgs e){
+ if(confirmQuit){
+ if(e.Button==MouseButtons.Left){
+ if(FreshBox.Contains(e.Location)){Sound(3);ReturnToMenu();}
+ else if(ContinueBox.Contains(e.Location))AskQuit(false);}
+ return;}
  if(e.Button==MouseButtons.Middle&&!menu&&!modal&&!Intro&&e.Y>=84&&e.Y<H-44){
  drag=true;down=e.Location;oldx=px;oldy=py;pressed=hover=null;
  Capture=true;Cursor=Cursors.SizeAll;Invalidate();return;}
@@ -396,12 +474,12 @@ partial class Fluxo:Form{
  return;}
  if(choosing&&Now-finish>1.12){
  if(ContinueBox.Contains(e.Location))ResumeHalf();
- else if(FreshBox.Contains(e.Location))Init(false);
+ else if(FreshBox.Contains(e.Location)){ForgetHalf();Init(false);}
  return;}
  if(modal)return;
  if(menu){MenuClick(e.Location);return;}
  if(Intro)return;
- if(mode!=0&&FreeExit.Contains(e.Location)){Sound(3);LeaveFree();return;}
+ if(QuitBox.Contains(e.Location)){AskQuit(true);return;}
  if(GridBox.Contains(e.Location)){ToggleGrid();return;}
  if(e.Y<84||e.Y>H-44)return;
  down=e.Location;oldx=px;oldy=py;drag=false;pressed=hover=At(down);pressedAt=Now;Capture=true;Wake(.25);}
@@ -409,14 +487,14 @@ partial class Fluxo:Form{
  protected override void OnMouseMove(MouseEventArgs e){
  if(sliding){SetVolume(e.X);return;}
  if(menu){var p=e.Location;bool hot=picker?(BackBox.Contains(p)||ModeBox(1).Contains(p)||ModeBox(2).Contains(p)||ModeBox(3).Contains(p)):settings?(SettingsHot(p)):(StartBox.Contains(p)||FreeBox.Contains(p)||Options.Contains(p));Cursor=hot?Cursors.Hand:Cursors.Default;Invalidate();return;}
- if(choosing||won){Invalidate();Cursor=ContinueBox.Contains(e.Location)||FreshBox.Contains(e.Location)?Cursors.Hand:Cursors.Default;return;}
+ if(confirmQuit||choosing||won){Invalidate();Cursor=ContinueBox.Contains(e.Location)||FreshBox.Contains(e.Location)?Cursors.Hand:Cursors.Default;return;}
  if(board==null||modal||Intro)return;
  if(drag){
  px=oldx+e.X-down.X;py=oldy+e.Y-down.Y;LayoutBoard();
  oldx=px;oldy=py;down=e.Location;Invalidate();return;}
  if(!down.IsEmpty)return;
  var b=At(e.Location);if(b!=hover){hover=b;Invalidate();}
- bool onExit=mode!=0&&FreeExit.Contains(e.Location);
+ bool onExit=QuitBox.Contains(e.Location);
  if(onExit!=exitHot){exitHot=onExit;Invalidate();}
  Cursor=b==null&&!GridBox.Contains(e.Location)&&!onExit?Cursors.Default:Cursors.Hand;}
  protected override void OnMouseCaptureChanged(EventArgs e){
@@ -444,7 +522,7 @@ partial class Fluxo:Form{
  g.DrawEllipse(line,target.X-r,target.Y-r,r*2,r*2);}
  }}
  protected override void OnMouseWheel(MouseEventArgs e){
- if(menu||modal||Intro||e.Y<84||e.Y>H-44)return;
+ if(menu||modal||Intro||confirmQuit||e.Y<84||e.Y>H-44)return;
  if(!drag&&!down.IsEmpty)return;
  float z=Math.Min(5,Math.Max(.5f,zoom*(float)Math.Pow(1.18,e.Delta/120.0)));
  if((zoom<1&&z>1)||(zoom>1&&z<1))z=1;
@@ -491,6 +569,7 @@ partial class Fluxo:Form{
  }}
  void DrawArrow(Arrow b,double now){
  double age=now-b.start;
+ if(b.gone&&age>=0)age*=ExitSpeed;
  if(b.gone&&age>=(b.absorbed?.17:.46))return;
  if(b.special&&b.gone&&age>=0){var center=P(b.p[0]);float radius=(float)(s*(.5+age*10));using(var ring=new Pen(Color.FromArgb((int)(200*(1-age/.46)),orange),3))g.DrawEllipse(ring,center.X-radius,center.Y-radius,2*radius,2*radius);}
  int n=b.p.Count-1;float dx=b.d==1?1:b.d==-1?-1:0,dy=b.d==board.w?1:b.d==-board.w?-1:0;
@@ -613,13 +692,15 @@ partial class Fluxo:Form{
    Box(0,H-44,W,44,paper,0);
    Box(0,80,W,4,panel,0);Box(0,80,W*removed/board.a.Count,4,Boss?BossColor:mint,0);
    string status=holding?T(board.Block(pressed)==0?"open":"blocked"):T("help");
-   if(checkpoint!=null&&!holding)status="✓  "+T("checkpoint")+"  •  "+T("livesOnly");
-   if(mode!=0&&!holding){Button(FreeExit,T("menu")+"  Esc",false);status=checkpoint!=null?"✓  "+T("checkpoint"):T("hold");}
-   Label(status,mode!=0&&!holding?146:24,H-23,14,holding&&board.Block(pressed)>0?Danger:holding||checkpoint!=null?mint:ink,false,true,W-(mode!=0&&!holding?620:490));
+   if(checkpoint!=null&&!holding)status="✓  "+T("checkpoint");
+   if(!modal)Button(QuitBox,T("exit"),false);
+   if(mode!=0&&!holding)status=checkpoint!=null?"✓  "+T("checkpoint"):T("hold");
+   Label(status,modal?24:146,H-23,14,holding&&board.Block(pressed)>0?Danger:holding||checkpoint!=null?mint:ink,false,true,W-(modal?490:620));
    string bonus=hover!=null&&hover.special?T("bonus")+"  +"+preview.Count:T("need")+"  "+Math.Max(0,board.a.Count-removed-budget);
    Label(bonus,W-370,H-23,14,orange,true,true,184);
    Label(failed?T("error"):Math.Round(zoom*100)+"%",W-215,H-23,14,muted,true,true,106);DrawGridSwitch();
    if(Intro){BossIntro(now);return;}
+   if(confirmQuit){DrawQuit();return;}
    if(modal&&now-finish>1.12){
    int x=W/2,y=H/2;
    Box(0,0,W,H,Color.FromArgb(195,6,11,23),0);

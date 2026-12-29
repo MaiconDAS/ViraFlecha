@@ -20,7 +20,7 @@
 | Pressionar a roda e arrastar | Move o tabuleiro em qualquer zoom, mesmo a 50% |
 | Tecla 0 | Centraliza o tabuleiro e restaura o zoom de 100% |
 | G ou botão Grade | Alterna as linhas de referência |
-| Esc ou Menu no Modo livre | Encerra a partida livre e volta ao menu |
+| Esc ou Sair | Pede confirmação para voltar ao menu na campanha e no Modo livre. Esc cancela a confirmação |
 
 ## Personalização
 
@@ -55,7 +55,7 @@ Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de e
 - **Brancas** seguem a direção da ponta. Uma saída livre pode abrir outras rotas.
 - **Vermelhas** já custaram uma vida. Elas saem automaticamente assim que todos os obstáculos à frente desaparecem. Repetir a colisão na mesma seta não custa outra vida.
 - **Laranjas** removem de cinco a oito brancas pela distância entre as pontas, mesmo bloqueadas. Se restarem menos de cinco, levam todas as brancas. Passe o mouse sobre uma laranja livre para ver os alvos atuais.
-- **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. O checkpoint só vale para perda de vidas. Se as jogadas acabarem com setas restantes, o mapa recomeça do zero. Limpar a última seta na última jogada garante a vitória.
+- **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. Ao sair ou fechar o jogo, a próxima entrada na fase restaura o checkpoint com seis vidas e as jogadas disponíveis naquele ponto. Cada dificuldade do Modo livre guarda um mapa. Sortear outro só substitui esse registro ao atingir 50% no novo mapa. Se as jogadas acabarem com setas restantes, o mapa recomeça do zero. Limpar a última seta na última jogada garante a vitória.
 
 Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fase desbloqueada fica salva. Depois da fase 2.000, a campanha volta à primeira.
 
@@ -76,7 +76,7 @@ O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próp
 | Fluxo-campanha100.txt | Número da fase desbloqueada |
 | Fluxo-campanha100.txt.viraflecha | Tema, histórico de vitórias, maior combo, volume, silêncio e grade |
 
-Ao fechar o jogo, o tabuleiro em andamento é descartado. Para migrar o progresso, feche o jogo e copie os dois arquivos para o perfil de destino. Compartilhar só o executável não transfere seu histórico.
+Antes dos 50%, sair descarta a tentativa. Para migrar o progresso, feche o jogo e copie os dois arquivos e os checkpoints .half2.0 a .half2.3 existentes ao lado deles para o perfil de destino. Compartilhar só o executável não transfere seu histórico.
 
 ## Compilação e testes
 
