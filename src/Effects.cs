@@ -19,7 +19,7 @@ sealed class Effects : IDisposable {
  class Voice { public short[] sample;public int pos; }
  readonly List<Voice> voices=new List<Voice>();
  readonly AutoResetEvent wake=new AutoResetEvent(false);
- readonly short[][] clips=new short[8][];
+ readonly short[][] clips=new short[9][];
  volatile bool closing,focused=true;
  public void Focus(bool active){focused=active;if(!closing)wake.Set();}
  volatile int volume;
@@ -38,8 +38,17 @@ sealed class Effects : IDisposable {
  wake.Set();}
  public Effects(){
  using(var r=new BinaryReader(typeof(Effects).Assembly.GetManifestResourceStream("Efeitos"))){
- for(int i=0;i<clips.Length;i++){
- int n=r.ReadInt32();clips[i]=new short[n];Buffer.BlockCopy(r.ReadBytes(2*n),0,clips[i],0,2*n);}}}
+ for(int i=0;i<8;i++){
+ int n=r.ReadInt32();clips[i]=new short[n];Buffer.BlockCopy(r.ReadBytes(2*n),0,clips[i],0,2*n);}}
+ // Impacto breve com grave e uma varredura de ruído na entrada do chefe.
+ var noise=new Random(27);double filter=0;
+ clips[8]=new short[34000];
+ for(int i=0;i<clips[8].Length;i++){
+ double t=i/48000.0;
+ filter+=.054*(noise.NextDouble()*2-1-filter);
+ double thump=Math.Sin(2*Math.PI*(92*t+10*(1-Math.Exp(-t*35))));
+ clips[8][i]=(short)(Math.Min(1,t*300)*Math.Min(1,(34000-i)/2000.0)*(17000*thump*Math.Exp(-7*t)+13500*filter*Math.Exp(-35*(t-.25)*(t-.25))));
+ }}
  const int Samples=480;
  int[] mix=new int[Samples];short[] block=new short[Samples];
  void Mix(){
@@ -96,6 +105,3 @@ sealed class Effects : IDisposable {
  }}
  public void Dispose(){closing=true;wake.Set();var t=thread;if(t==null||t.Join(350))wake.Dispose();}
 }
-
-
-

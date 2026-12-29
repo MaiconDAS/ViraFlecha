@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 2.0.0
+
+- A campanha passa de 10.000 para 2.000 fases em 200 capítulos, com chefões, estrelas e cinco estilos de flecha desbloqueáveis. O progresso anterior mantém o número da fase até o limite de 2.000.
+- O Modo livre sorteia mapas entre 1.500 opções por dificuldade, com três dificuldades e sem alterar a fase da campanha.
+- Cada mapa tem duas ou três saídas em cantos distintos. O checkpoint vale ao perder as vidas. Esgotar as jogadas com setas restantes reinicia o mapa.
+- Pressione a roda do mouse e arraste para mover o tabuleiro. Gire a roda para ajustar o zoom de 50% a 500% em torno do cursor. A tecla **0** centraliza em 100%.
+- A interface oferece dez idiomas, dez estilos iniciais de flecha e temas claro e escuro.
+- Os testes validaram os 6.500 mapas, com 606.098 jogadas nas rotas de referência da campanha.
+
 ## 1.1.0
 
 - As laranjas removem de cinco a oito brancas por proximidade, mesmo bloqueadas. Se restarem menos de cinco, removem todas. Passe o mouse sobre uma laranja livre para conferir os alvos.

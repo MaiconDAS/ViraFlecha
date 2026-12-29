@@ -36,9 +36,10 @@ class Board {
  return near.Take(count).ToArray();}
  public int Distance(Arrow b,Arrow q){
  int x=b.p[0]%w-q.p[0]%w,y=b.p[0]/w-q.p[0]/w;return x*x+y*y;}
- public Board(int level){
- int tierLevel=level<=5100?level:5100+(level-5100)/10;double reach=15-((tierLevel-1)/10+((tierLevel-1)/100)*3)/155.0;radius2=reach*reach;
- using(var r=new BinaryReader(typeof(Board).Assembly.GetManifestResourceStream("Fases"))){
+ public Board(int level,int mode=0){
+ int tierLevel=1+(level-1)*5599/1999;double reach=15-((tierLevel-1)/10+((tierLevel-1)/100)*3)/155.0;radius2=reach*reach;
+ if(mode!=0){radius2=mode==1?225:mode==2?144:81;level+=(mode-1)*1500;}
+ using(var r=new BinaryReader(typeof(Board).Assembly.GetManifestResourceStream(mode==0?"Fases":"Livre"))){
  r.BaseStream.Position=(level-1)*4;
  int begin=r.ReadInt32(),end=r.ReadInt32();r.BaseStream.Position=begin;
  w=r.ReadByte();h=r.ReadByte();goal=r.ReadByte();n=w*h;grid=new Arrow[n];
@@ -56,11 +57,25 @@ class Board {
  if(r.BaseStream.Position!=end||filled!=n||a.Count(q=>q.special)!=a.Count/51)throw new InvalidDataException();
  }}
 }
-class Fluxo:Form{
- const int Total=10000;
+partial class Fluxo:Form{
+ const int Total=2000;
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
  [STAThread] static void Main(){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Fluxo());}
  string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Fluxo-campanha100.txt");
+ readonly Random draw=new Random();
+ string ModeName(int id){return T(id==1?"easy":id==2?"medium":id==3?"hard":"campaign");}
+ int mode,map;
+ readonly int[] lastMap=new int[4];
+ bool picker,exitHot;
+ Rectangle FreeBox{get{return new Rectangle(W/2-329,H/2+153,295,43);}}
+ Rectangle ModeBox(int i){return new Rectangle(W/2-203,H/2-107+79*(i-1),406,67);}
+ void Shuffle(){
+ int previous=lastMap[mode];
+ int next=draw.Next(1,previous==0?1501:1500);
+ if(previous!=0&&next>=previous)next++;
+ lastMap[mode]=map=next;Init(false);}
+ void LeaveFree(){
+ mode=map=0;menu=true;picker=false;Init(false);}
  Board board;int level=1,lives,removed,moves;
  bool drag,failed,menu=true;
  Arrow pressed;double pressedAt;
@@ -68,7 +83,7 @@ class Fluxo:Form{
  byte[] checkpoint;
  int savedMoves,savedRemoved;
  bool savedRed;
- bool choosing{get{return lives==0&&checkpoint!=null;}}
+ bool choosing{get{return lives==0&&!exhausted&&checkpoint!=null;}}
  Rectangle ContinueBox{get{return new Rectangle(W/2+6,H/2+36,222,50);}}
  Rectangle FreshBox{get{return new Rectangle(W/2-228,H/2+36,222,50);}}
  void MarkHalf(){
@@ -82,27 +97,31 @@ class Fluxo:Form{
  Arrow q=board.a[i];q.gone=checkpoint[i]==1;q.red=checkpoint[i]==2;q.start=-100;q.hit=0;q.absorbed=false;}
  lives=6;moves=savedMoves;removed=savedRemoved;
  hover=pressed=null;down=Point.Empty;finish=-10;born=Now;
- zoom=1;px=py=0;LayoutBoard();Cursor=Cursors.Default;Wake(.6);}
+ introEnd=-1;zoom=1;px=py=0;LayoutBoard();Cursor=Cursors.Default;Wake(.6);}
  void DrawChoice(){
  int x=W/2,y=H/2;
  Box(x-260,y-127,520,254,panel,23);
- Label("Sem vidas",x,y-81,29,headline,true);
- Label("De onde quer continuar com 6 vidas?",x,y-36,17,ink,true,false);
- Label("Checkpoint de 50%   •   "+(board.a.Count-savedRemoved)+" setas   •   "+(board.a.Count-board.goal-savedMoves)+" jogadas",x,y-4,14,muted,true,false);
+ Label(T("empty"),x,y-81,29,headline,true);
+ Label(T("resume"),x,y-36,17,ink,true,false,480);
+ Label(T("half",board.a.Count-savedRemoved,board.a.Count-board.goal-savedMoves),x,y-4,14,muted,true,false,480);
  Box(FreshBox.X,FreshBox.Y,222,50,subtle,13);
  Box(ContinueBox.X,ContinueBox.Y,222,50,mint,13);
- Label("Começar do zero",x-117,y+61,16,headline,true);
- Label("Voltar ao checkpoint",x+117,y+61,16,BackColor,true);}
+ Label(T("restart"),x-117,y+61,16,headline,true,true,208);
+ Label(T("restore"),x+117,y+61,16,BackColor,true,true,208);}
  void Init(bool read){
  checkpoint=null;savedRed=false;Cursor=Cursors.Default;
- if(read)try{int v=int.Parse(File.ReadAllText(path));if(v>=1&&v<=Total)level=v;}catch{}
- board=new Board(level);ProfileMap();lives=6;removed=moves=0;finish=-10;
- zoom=1;px=py=0;hover=pressed=null;down=Point.Empty;born=Now;LayoutBoard();Wake(.6);}
+ if(read)try{int v=int.Parse(File.ReadAllText(path));if(v>=1&&v<=10000)level=Math.Min(v,Total);}catch{}
+ impacts.Clear();board=new Board(mode==0?level:map,mode);ProfileMap();lives=6;removed=moves=0;finish=-10;
+ drag=false;Capture=false;zoom=1;px=py=0;hover=pressed=null;down=Point.Empty;born=Now;LayoutBoard();Wake(.6);if(!menu)BeginRound();}
  void Advance(bool exit=false){
+ if(mode!=0){
+ if(exit)LeaveFree();else if(won)Shuffle();else Init(false);
+ return;}
  bool final=won&&level==Total;
  if(won)level=final?1:level+1;
  menu=exit;Init(false);}
  void Save(){
+ if(mode!=0)return;
  try{File.WriteAllText(path,(level==Total?1:level+1).ToString());failed=false;}catch{failed=true;}}
  float zoom=1,px,py,s,ox,oy; Point down; float oldx,oldy;
  Arrow hover,hint; double until,born,finish=-10;
@@ -114,21 +133,21 @@ class Fluxo:Form{
  Color mint=Color.FromArgb(81,235,195),ink=Color.FromArgb(189,204,244),muted=Color.FromArgb(143,162,195),panel=Color.FromArgb(28,39,62);
  void Wake(double seconds){until=Math.Max(until,Now+seconds);timer.Start();Invalidate();}
  public Fluxo(){
- Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);Text="ViraFlecha   •   10.000 fases";MinimumSize=new Size(940,600);WindowState=FormWindowState.Maximized;
+ Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);Text="ViraFlecha";MinimumSize=new Size(940,600);WindowState=FormWindowState.Maximized;
  DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.FromArgb(13,20,36);
  timer.Tick+=(o,e)=>{PlayImpacts();if(modal&&!won&&!choosing&&Now-finish>2.65)Advance();Invalidate();if(Now>until)timer.Stop();};
  ReadPrefs();Init(true);
  }
  void LayoutBoard(){
  s=Math.Min((W-58f)/board.w,(H-142f)/board.h)*zoom;
- float mx=Math.Max(0,(board.w*s-W+58)/2),my=Math.Max(0,(board.h*s-H+142)/2);
+ // Permite levar qualquer canto ao centro sem perder o tabuleiro.
+ float mx=(board.w-1)*s/2+W*.25f,my=(board.h-1)*s/2+(H-128)*.25f;
  px=Math.Max(-mx,Math.Min(mx,px));py=Math.Max(-my,Math.Min(my,py));
  ox=W/2f+px-(board.w-1)*s/2;oy=H/2f+20+py-(board.h-1)*s/2;
  }
  PointF P(int i){return new PointF(ox+i%board.w*s,oy+i/board.w*s);}
  int budget{get{return board.a.Count-board.goal-moves;}}
- bool impossible{get{return board.goal>0&&board.a.Count-removed-budget>8*board.a.Count(q=>q.special&&!q.gone)+board.a.Count(q=>q.red&&!q.gone)+Math.Max(0,lives-1);}}
- bool exhausted{get{return !won&&(budget<=0||impossible);}}
+ bool exhausted{get{return !won&&budget<=0;}}
  Arrow previewSource;
  int previewRemoved=-1;
  HashSet<Arrow> preview=new HashSet<Arrow>();
@@ -149,22 +168,22 @@ class Fluxo:Form{
  if(!sliding)return;
  sliding=false;Capture=false;WritePrefs();Sound(0);Invalidate();}
  void DrawSettings(int x,int y){
- Box(x-247,y-223,494,446,subtle,25);Box(x-246,y-222,492,444,paper,24);
- Label("Configurações",x,y-181,25,headline,true);
- Label("Tema do jogo",x-205,y-141,15,muted);
- Button(LightBox,light?"✓  Claro":"Claro",light);Button(DarkBox,light?"Escuro":"✓  Escuro",!light);
+ DrawTabs(x,y);if(page!=0){DrawChoices(x,y);Button(BackBox,T("back"),false);return;}
+
+ Label(T("theme"),x-205,y-141,15,muted);
+ Button(LightBox,(light?"✓  ":"")+T("light"),light);Button(DarkBox,(light?"":"✓  ")+T("dark"),!light);
  Box(x-205,y-43,410,1,subtle,0);
- Label("Volume dos efeitos",x-205,y-11,16,headline);
+ Label(T("volume"),x-205,y-11,16,headline);
  Label(volume+"%",x+178,y-11,16,silent?ink:mint,true);
  int pos=Slider.Left+(int)Math.Round(volume*Slider.Width/100.0);
  Box(Slider.Left,y+36,Slider.Width,8,subtle,4);
  if(pos>Slider.Left)Box(Slider.Left,y+36,pos-Slider.Left,8,silent?ink:mint,4);
  Box(pos-11,y+29,22,22,silent?ink:mint,11);
  Box(pos-5,y+35,10,10,paper,5);
- Label("Silenciar",x-205,y+90,16,headline);
+ Label(T("mute"),x-205,y+90,16,headline);
  Box(x+149,y+76,54,28,silent?mint:subtle,14);
  Box(x+(silent?178:153),y+80,20,20,silent?BackColor:headline,10);
- Button(BackBox,"Voltar",false);}
+ Button(BackBox,T("back"),false);}
  bool light,settings;
  Color paper,subtle,dots,headline;
  int wins,perfect,totalArrows,bestCombo,roundBest,errors;
@@ -172,10 +191,10 @@ class Fluxo:Form{
  string prefs{get{return path+".viraflecha";}}
  void ReadPrefs(){
  try{var v=File.ReadAllLines(prefs).Select(int.Parse).ToArray();
- if(v.Length>=8)gridOn=v[7]!=0;if(v.Length>=7){volume=Math.Max(0,Math.Min(100,v[5]));silent=v[6]!=0;}if(v.Length>=5){light=v[0]==1;wins=v[1];perfect=v[2];totalArrows=v[3];bestCombo=v[4];}}catch{}
- ApplyVolume();Palette();}
+ if(v.Length>=11)bossWins=Math.Min(200,Math.Max(0,v[10]));if(v.Length>=10){language=Math.Min(9,Math.Max(0,v[8]));style=Math.Min(9+Unlocked,Math.Max(0,v[9]));}if(v.Length>=8)gridOn=v[7]!=0;if(v.Length>=7){volume=Math.Max(0,Math.Min(100,v[5]));silent=v[6]!=0;}if(v.Length>=5){light=v[0]==1;wins=v[1];perfect=v[2];totalArrows=v[3];bestCombo=v[4];}}catch{}
+ TitleText();ApplyVolume();Palette();}
  void WritePrefs(){
- try{File.WriteAllLines(prefs,new[]{light?1:0,wins,perfect,totalArrows,bestCombo,volume,silent?1:0,gridOn?1:0}.Select(v=>v.ToString()));}catch{failed=true;}}
+ try{File.WriteAllLines(prefs,new[]{light?1:0,wins,perfect,totalArrows,bestCombo,volume,silent?1:0,gridOn?1:0,language,style,bossWins}.Select(v=>v.ToString()));}catch{failed=true;}}
  void Palette(){
  ClearLayer();
  BackColor=light?Color.FromArgb(244,248,250):Color.FromArgb(13,20,36);
@@ -198,12 +217,12 @@ class Fluxo:Form{
  layers=Math.Max(layers,depth);longest=Math.Max(longest,q.p.Count);
  for(int i=2;i<q.p.Count;i++)if(q.p[i]-q.p[i-1]!=q.p[i-1]-q.p[i-2])turns++;
  }}
- Rectangle StartBox{get{return new Rectangle(W/2-329,H/2+130,295,56);}}
+ Rectangle StartBox{get{return new Rectangle(W/2-329,H/2+96,295,46);}}
  Rectangle Options{get{return new Rectangle(W/2+151,H/2-195,176,42);}}
  Rectangle LightBox{get{return new Rectangle(W/2-205,H/2-116,195,54);}}
  Rectangle DarkBox{get{return new Rectangle(W/2+10,H/2-116,195,54);}}
- Rectangle BackBox{get{return new Rectangle(W/2-104,H/2+146,208,43);}}
- void StartGame(){menu=false;born=Now;hover=null;Cursor=Cursors.Default;Wake(.55);}
+ Rectangle BackBox{get{return new Rectangle(W/2-104,H/2+(settings?168:146),208,43);}}
+ void StartGame(){menu=false;BeginRound();hover=null;Cursor=Cursors.Default;Wake(.55);}
  void Button(Rectangle r,string title,bool primary){
  bool hot=r.Contains(PointToClient(MousePosition));
  Color c=primary?mint:panel;
@@ -211,55 +230,73 @@ class Fluxo:Form{
  if(primary)Box(r.Left,r.Top+3,r.Width,r.Height,Color.FromArgb(54,mint),14);
  else Box(r.Left-1,r.Top-1,r.Width+2,r.Height+2,hot?mint:subtle,14);
  Box(r.Left,r.Top,r.Width,r.Height,c,13);
- Label(title,r.Left+r.Width/2,r.Top+r.Height/2,primary?18:15,primary?BackColor:headline,true);}
+ Label(title,r.Left+r.Width/2,r.Top+r.Height/2,primary?18:15,primary?BackColor:headline,true,true,r.Width-16);}
  void MenuClick(Point p){
+ if(settings&&TabClick(p))return;
+ if(picker){
+ if(BackBox.Contains(p)){picker=false;Sound(3);Invalidate();return;}
+ for(int i=1;i<=3;i++)if(ModeBox(i).Contains(p)){
+ Sound(3);picker=false;mode=i;map=0;Shuffle();StartGame();return;}
+ return;}
+ if(!settings&&FreeBox.Contains(p)){picker=true;Sound(3);Invalidate();return;}
  if(settings&&Slider.Contains(p)){sliding=true;Capture=true;SetVolume(p.X);return;}
  if(settings&&MuteBox.Contains(p)){silent=!silent;ApplyVolume();WritePrefs();Sound(3);Invalidate();return;}
  if(settings?BackBox.Contains(p)||LightBox.Contains(p)||DarkBox.Contains(p):Options.Contains(p)||StartBox.Contains(p))Sound(3);
  if(settings){
  if(BackBox.Contains(p))settings=false;
  else if(LightBox.Contains(p)||DarkBox.Contains(p)){light=LightBox.Contains(p);Palette();WritePrefs();}
- }else if(Options.Contains(p))settings=true;
+ }else if(Options.Contains(p)){settings=true;page=0;}
  else if(StartBox.Contains(p))StartGame();
  Invalidate();}
  void Stat(int x,int y,string value,string caption){
- Label(value,x,y,22,headline);Label(caption,x,y+24,13,muted,false,false);}
+ Label(value,x,y,22,headline);Label(caption,x,y+24,13,muted,false,false,144);}
  void DrawMenu(){
  int x=W/2,y=H/2;
  Box(0,0,W,H,Color.FromArgb(218,BackColor),0);
  if(settings){
  DrawSettings(x,y);return;}
+ if(picker){
+ Box(x-240,y-223,480,446,subtle,25);Box(x-239,y-222,478,444,paper,24);
+ Label(T("free"),x,y-181,27,headline,true);
+ Label(T("random"),x,y-142,14,muted,true,false,440);
+ for(int i=1;i<=3;i++){
+ var r=ModeBox(i);bool hot=r.Contains(PointToClient(MousePosition));
+ Color accent=i==1?mint:i==2?ink:orange;
+ Box(r.X-1,r.Y-1,r.Width+2,r.Height+2,hot?accent:subtle,15);
+ Box(r.X,r.Y,r.Width,r.Height,hot?subtle:panel,14);
+ for(int j=0;j<3;j++)Box(r.X+18+j*7,r.Y+40-j*6,4,9+j*6,j<i?accent:muted,2);
+ Label(ModeName(i),r.X+56,r.Y+22,18,headline);
+ Label((i==1?Dimensions(38,21):i==2?Dimensions(78,37):Dimensions(106,50))+"  •  "+T(i==1?"easyInfo":i==2?"mediumInfo":"hardInfo"),r.X+56,r.Y+46,14,ink,false,false,294);
+ Label(RTL?"←":"→",r.Right-30,r.Y+32,22,accent,true);}
+ Button(BackBox,T("back"),false);return;}
  for(int i=18;i>0;i-=3)Box(x-368-i,y-226-i,736+2*i,462+2*i,Color.FromArgb(light?5:12,0,10,25),27+i);
  Box(x-368,y-231,736,462,subtle,27);Box(x-367,y-230,734,460,paper,26);
  Brand.Mark(g,x-335,y-204,58,mint,orange);
  Label("ViraFlecha",x-266,y-176,32,headline);
- Button(Options,"Configurações",false);
+ Button(Options,T("settings"),false);
  Box(x-329,y-128,656,1,subtle,0);
- Label("CAMPANHA    /    10.000 FASES",x-329,y-95,12,mint);
- Label("Fase "+level,x-331,y-51,39,headline);
- Label(board.w+" × "+board.h+"    •    "+board.a.Count+" setas    •    "+board.a.Count(q=>q.special)+" especiais",x-329,y-7,16,ink);
- Label("Limite de "+budget+" jogadas",x-329,y+31,18,headline);
- Label("Laranja   •   5 a 8 brancas próximas",x-329,y+61,14,orange);
- Label("Segure uma seta para ver a trajetória.",x-329,y+93,14,muted,false,false);
- Button(StartBox,"Iniciar   →",true);
+ ChapterPanel(x,y);
+ Button(FreeBox,T("free"),false);
+ Button(StartBox,T("start")+Forward,true);
  Box(x-5,y-100,1,285,subtle,0);
  int a=x+24;
  Box(a-12,y-113,334,128,Color.FromArgb(110,panel),16);
  Box(a-12,y+31,334,169,Color.FromArgb(110,panel),16);
- Label("NESTE MAPA",a,y-95,12,mint);
- Stat(a,y-60,turns.ToString(),"curvas");Stat(a+158,y-60,layers.ToString(),"camadas");
- Label( "Maior seta   "+longest+" casas   •   "+openings+(openings==1?" saída livre":" saídas livres"),a,y+1,14,ink,false,false);
- Label("SEU HISTÓRICO",a,y+51,12,mint);
- Stat(a,y+82,wins.ToString(),"vitórias");Stat(a+158,y+82,perfect.ToString(),"sem erros");
- Stat(a,y+147,totalArrows.ToString("N0"),"setas nas vitórias");Stat(a+158,y+147,bestCombo.ToString(),"maior combo");
+ Label(T("map"),a,y-95,12,mint);
+ Stat(a,y-60,turns.ToString(),T("turns"));Stat(a+158,y-60,layers.ToString(),T("layers"));
+ Label(T("longest",longest,openings),a,y+1,14,ink,false,false,304);
+ Label(T("history"),a,y+51,12,mint);
+ Stat(a,y+82,wins.ToString(),T("wins"));Stat(a+158,y+82,perfect.ToString(),T("perfect"));
+ Stat(a,y+147,totalArrows.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo(Locales[language])),T("arrowsWon"));Stat(a+158,y+147,bestCombo.ToString(),T("combo"));
  }
  void Victory(){
+ if(Boss){BossVictory();return;}
  int x=W/2,y=H/2;
  Box(x-260,y-133,520,266,paper,24);
- Label(level==Total?"Campanha concluída!":"Fase "+level+" concluída!",x,y-83,28,mint,true);
- Label(moves+" jogadas   •   "+errors+(errors==1?" erro":" erros")+"   •   Combo máximo de "+roundBest,x,y-29,16,ink,true);
- Label(level==Total?"Próximo ciclo a partir da fase 1":"Fase "+(level+1)+" desbloqueada",x,y+4,15,muted,true,false);
- Button(FreshBox,"Sair",false);Button(ContinueBox,"Próximo   →",true);}
+ Label(mode!=0?ModeName(mode)+"   •   "+T("clear"):level==Total?T("finished"):T("complete",level),x,y-83,28,mint,true,true,480);
+ Label(T("score",moves,errors,roundBest),x,y-29,16,ink,true,true,480);
+ Label(mode!=0?T("again"):level==Total?T("cycle"):T("unlock",level+1),x,y+4,15,muted,true,false,480);
+ Button(FreshBox,T("exit"),false);Button(ContinueBox,mode!=0?T("draw"):T("next")+Forward,true);}
  Arrow At(Point p){
  if(p.Y<84||p.Y>H-44)return null;
  float x=(p.X-ox)/s,y=(p.Y-oy)/s;
@@ -316,14 +353,21 @@ class Fluxo:Form{
  impacts.Add(new Impact{lost=b.firstHit,last=lives==0,due=b.start+b.Approach-.023});
  }
  else {int before=removed;Release(b);roundBest=Math.Max(roundBest,removed-before);MarkHalf();}
- if(won||lives==0||exhausted)finish=Now;
- if(won){Sound(5);Save();wins++;if(errors==0)perfect++;totalArrows+=removed;bestCombo=Math.Max(bestCombo,roundBest);WritePrefs();}Wake(modal?2.8:b.special?.54:b.hit==0?.48:.21);
+ if(exhausted){checkpoint=null;Sound(7);}
+ if(modal)finish=Now;
+ if(won){if(Boss){int old=Unlocked;bossWins=Math.Min(200,bossWins+1);reward=Unlocked>old;}Sound(5);Save();wins++;if(errors==0)perfect++;totalArrows+=removed;bestCombo=Math.Max(bestCombo,roundBest);WritePrefs();}Wake(modal?2.8:b.special?.54:b.hit==0?.48:.21);
  }
  bool gridOn,gridKey;
+ Rectangle FreeExit{get{return new Rectangle(16,H-38,112,31);}}
  Rectangle GridBox{get{return new Rectangle(W-151,H-39,134,32);}}
  void ToggleGrid(){
  gridOn=!gridOn;ClearLayer();WritePrefs();Sound(3);Invalidate();}
  protected override void OnKeyDown(KeyEventArgs e){
+ if(e.KeyCode==Keys.Escape&&settings){settings=false;Invalidate();return;}
+ if(e.KeyCode==Keys.Escape&&picker){picker=false;Invalidate();return;}
+ if(e.KeyCode==Keys.Escape&&mode!=0){LeaveFree();return;}
+ if((e.KeyCode==Keys.D0||e.KeyCode==Keys.NumPad0)&&!menu&&!modal&&!Intro&&down.IsEmpty){
+ zoom=1;px=py=0;hover=null;LayoutBoard();Invalidate();e.Handled=true;return;}
  if(e.KeyCode==Keys.G&&!e.Control&&!e.Alt&&!menu&&!modal&&!gridKey){gridKey=true;ToggleGrid();e.Handled=true;}
  base.OnKeyDown(e);}
  protected override void OnKeyUp(KeyEventArgs e){
@@ -333,7 +377,7 @@ class Fluxo:Form{
  void DrawGridSwitch(){
  var q=GridBox;
  Box(q.Left,q.Top,q.Width,q.Height,panel,11);
- Label("Grade  G",q.Left+12,q.Top+16,13,gridOn?mint:ink);
+ Label(T("grid")+" G",q.Left+7,q.Top+16,13,gridOn?mint:ink,false,true,73);
  Box(q.Right-51,q.Top+6,40,20,gridOn?mint:subtle,10);
  Box(q.Right-(gridOn?28:48),q.Top+9,14,14,gridOn?BackColor:headline,7);}
  void GridLines(){
@@ -343,7 +387,10 @@ class Fluxo:Form{
  for(int row=0;row<board.n;row+=board.w)g.DrawLine(pen,P(row),P(row+board.w-1));
  }}
  protected override void OnMouseDown(MouseEventArgs e){
- if(e.Button!=MouseButtons.Left)return;
+ if(e.Button==MouseButtons.Middle&&!menu&&!modal&&!Intro&&e.Y>=84&&e.Y<H-44){
+ drag=true;down=e.Location;oldx=px;oldy=py;pressed=hover=null;
+ Capture=true;Cursor=Cursors.SizeAll;Invalidate();return;}
+ if(drag||e.Button!=MouseButtons.Left)return;
  if(won&&Now-finish>1.12){
  if(ContinueBox.Contains(e.Location))Advance();else if(FreshBox.Contains(e.Location))Advance(true);
  return;}
@@ -353,25 +400,31 @@ class Fluxo:Form{
  return;}
  if(modal)return;
  if(menu){MenuClick(e.Location);return;}
+ if(Intro)return;
+ if(mode!=0&&FreeExit.Contains(e.Location)){Sound(3);LeaveFree();return;}
  if(GridBox.Contains(e.Location)){ToggleGrid();return;}
  if(e.Y<84||e.Y>H-44)return;
  down=e.Location;oldx=px;oldy=py;drag=false;pressed=hover=At(down);pressedAt=Now;Capture=true;Wake(.25);}
  protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);if(pressed==null&&hover!=null){hover=null;Invalidate();}}
  protected override void OnMouseMove(MouseEventArgs e){
  if(sliding){SetVolume(e.X);return;}
- if(menu){var p=e.Location;bool hot=settings?(Slider.Contains(p)||MuteBox.Contains(p)||LightBox.Contains(p)||DarkBox.Contains(p)||BackBox.Contains(p)):(StartBox.Contains(p)||Options.Contains(p));Cursor=hot?Cursors.Hand:Cursors.Default;Invalidate();return;}
+ if(menu){var p=e.Location;bool hot=picker?(BackBox.Contains(p)||ModeBox(1).Contains(p)||ModeBox(2).Contains(p)||ModeBox(3).Contains(p)):settings?(SettingsHot(p)):(StartBox.Contains(p)||FreeBox.Contains(p)||Options.Contains(p));Cursor=hot?Cursors.Hand:Cursors.Default;Invalidate();return;}
  if(choosing||won){Invalidate();Cursor=ContinueBox.Contains(e.Location)||FreshBox.Contains(e.Location)?Cursors.Hand:Cursors.Default;return;}
- if(board==null||modal)return;
- if(!down.IsEmpty){
- int x=e.X-down.X,y=e.Y-down.Y;
- if(drag||(zoom>1&&!holding&&x*x+y*y>196)){drag=true;px=oldx+x;py=oldy+y;pressed=hover=null;Invalidate();}
- return;}
+ if(board==null||modal||Intro)return;
+ if(drag){
+ px=oldx+e.X-down.X;py=oldy+e.Y-down.Y;LayoutBoard();
+ oldx=px;oldy=py;down=e.Location;Invalidate();return;}
+ if(!down.IsEmpty)return;
  var b=At(e.Location);if(b!=hover){hover=b;Invalidate();}
- Cursor=b==null&&!GridBox.Contains(e.Location)?Cursors.Default:Cursors.Hand;}
+ bool onExit=mode!=0&&FreeExit.Contains(e.Location);
+ if(onExit!=exitHot){exitHot=onExit;Invalidate();}
+ Cursor=b==null&&!GridBox.Contains(e.Location)&&!onExit?Cursors.Default:Cursors.Hand;}
  protected override void OnMouseCaptureChanged(EventArgs e){
- base.OnMouseCaptureChanged(e);if(!Capture){EndSlide();pressed=null;down=Point.Empty;Invalidate();}}
+ base.OnMouseCaptureChanged(e);if(!Capture){EndSlide();if(drag)Cursor=Cursors.Default;drag=false;pressed=null;down=Point.Empty;Invalidate();}}
  protected override void OnMouseUp(MouseEventArgs e){
- if(e.Button!=MouseButtons.Left)return;
+ if(drag&&e.Button==MouseButtons.Middle){
+ drag=false;down=Point.Empty;Capture=false;Cursor=Cursors.Default;Invalidate();return;}
+ if(drag||e.Button!=MouseButtons.Left)return;
  if(sliding){SetVolume(e.X);EndSlide();return;}
  Arrow b=pressed;bool fire=b!=null&&!holding&&!drag&&ClientRectangle.Contains(e.Location);
  pressed=null;down=Point.Empty;Capture=false;Invalidate();if(fire){Play(b);Update();}}
@@ -391,19 +444,22 @@ class Fluxo:Form{
  g.DrawEllipse(line,target.X-r,target.Y-r,r*2,r*2);}
  }}
  protected override void OnMouseWheel(MouseEventArgs e){
- if(menu||modal||!down.IsEmpty)return;
- float z=Math.Min(5,Math.Max(1,zoom*(float)Math.Pow(1.18,e.Delta/120.0)));
- px+=(e.X-W/2f-px)*(1-z/zoom);py+=(e.Y-H/2f-20-py)*(1-z/zoom);zoom=z;hover=null;LayoutBoard();Invalidate();}
+ if(menu||modal||Intro||e.Y<84||e.Y>H-44)return;
+ if(!drag&&!down.IsEmpty)return;
+ float z=Math.Min(5,Math.Max(.5f,zoom*(float)Math.Pow(1.18,e.Delta/120.0)));
+ if((zoom<1&&z>1)||(zoom>1&&z<1))z=1;
+ px+=(e.X-W/2f-px)*(1-z/zoom);py+=(e.Y-H/2f-20-py)*(1-z/zoom);zoom=z;hover=null;LayoutBoard();
+ if(drag){down=e.Location;oldx=px;oldy=py;}Invalidate();}
  Graphics g;
  void Box(int x,int y,int w,int h,Color c,int r=12){
  if(w<=0)return;r=Math.Min(r,Math.Min(w,h)/2);
  using(var brush=new SolidBrush(c))using(var p=new GraphicsPath()){
  if(r==0){g.FillRectangle(brush,x,y,w,h);return;}
  int d=r*2;p.AddArc(x,y,d,d,180,90);p.AddArc(x+w-d,y,d,d,270,90);p.AddArc(x+w-d,y+h-d,d,d,0,90);p.AddArc(x,y+h-d,d,d,90,90);p.CloseFigure();g.FillPath(brush,p);}}
- void Label(string str,float x,float y,float size,Color c,bool center=false,bool bold=true){
- using(var f=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
- using(var b=new SolidBrush(c))using(var fmt=new StringFormat{Alignment=center?StringAlignment.Center:StringAlignment.Near,LineAlignment=StringAlignment.Center})
- g.DrawString(str,f,b,x,y,fmt);}
+
+
+
+
  void Shaft(Pen pen,List<PointF> points){
  using(var line=new GraphicsPath()){
  PointF prev=points[0];
@@ -412,13 +468,17 @@ class Fluxo:Form{
  float ux=a.X-b.X,uy=a.Y-b.Y,vx=c.X-b.X,vy=c.Y-b.Y;
  if(ux*vy==uy*vx)continue;
  float u=Math.Abs(ux)+Math.Abs(uy),v=Math.Abs(vx)+Math.Abs(vy);
- float r=Math.Min(.315f*s,Math.Min(u,v)*.48f);
+ float r=Math.Min((style==6||style==8?.085f:style==5||style==1?.48f:.315f)*s,Math.Min(u,v)*.48f);
  PointF start=new PointF(b.X+r*ux/u,b.Y+r*uy/u),end=new PointF(b.X+r*vx/v,b.Y+r*vy/v);
  line.AddLine(prev,start);
  line.AddBezier(start,new PointF(b.X+.448f*r*ux/u,b.Y+.448f*r*uy/u),new PointF(b.X+.448f*r*vx/v,b.Y+.448f*r*vy/v),end);
  prev=end;}
- line.AddLine(prev,points[points.Count-1]);g.DrawPath(pen,line);}}
+ line.AddLine(prev,points[points.Count-1]);
+ if(style==9&&pen.Width<s*.35f){pen.DashStyle=DashStyle.Custom;pen.DashPattern=new[]{2.6f,1.45f};pen.DashCap=DashCap.Round;}
+ g.DrawPath(pen,line);
+ if(style==4||style==7){float radius=.135f*s;var tail=points[0];using(var dot=pen.Brush)g.FillEllipse(dot,tail.X-radius,tail.Y-radius,radius*2,radius*2);}}}
  void Tip(Brush brush,PointF h,float dx,float dy){
+ if(style!=0){StyledTip(brush,h,dx,dy);return;}
  using(var shape=new GraphicsPath()){
  // Coordenadas locais em unidades de célula. A ponta tem três cantos arredondados.
  shape.AddBezier(.29f,-.076f,.354f,-.04f,.354f,.04f,.29f,.076f);
@@ -443,7 +503,7 @@ class Fluxo:Form{
  color=Color.FromArgb((int)(255*(1-age/.17)),orange);}
  else if(b.gone&&age>=0){
  float dist=dx>0?W-head.X:dx<0?head.X:dy>0?H-head.Y:head.Y;
- shift=(float)((dist/s+n+2)*(.84+.16*age/.46)*age/.46);color=b.special?orange:mint;}
+ shift=(float)((Math.Max(0,dist)/s+n+2)*(.84+.16*age/.46)*age/.46);color=b.special?orange:mint;}
  else if(age<0)color=b.red?Color.Salmon:orange;
  else if(b.hit>0&&age<b.Recoil){
  shift=b.Travel(age);
@@ -468,7 +528,7 @@ class Fluxo:Form{
  bool hot=b==hover&&!b.gone;
  if(hot){
  using(var halo=new Pen(Color.FromArgb(44,color),s*.46f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})Shaft(halo,pts);}
- using(var pen=new Pen(color,Math.Max(1.55f,s*(hot?.216f:.178f))){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
+ using(var pen=new Pen(color,Math.Max(.78f,s*(hot?.216f:Stroke(style)))){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
  using(var brush=new SolidBrush(color)){
  if(b.special&&!b.gone&&age>=b.Recoil&&b!=hover&&b!=hint){
  PointF tail=pts[0];
@@ -488,16 +548,20 @@ class Fluxo:Form{
  if(disposing){fx.Dispose();ClearLayer();timer.Dispose();}base.Dispose(disposing);}
  void PaintBoard(double now){
  Graphics output=g;
- bool rebuild=background==null||W!=background.Width||H!=background.Height||cachedBoard!=board||cachedS!=s||cachedX!=ox||cachedY!=oy;
+ // Margem para arrastar sem redesenhar todas as setas em cada evento.
+ const int pad=224;
+ int dx=(int)Math.Round(ox-cachedX),dy=(int)Math.Round(oy-cachedY);
+ bool rebuild=background==null||W+2*pad!=background.Width||H+2*pad!=background.Height||cachedBoard!=board||cachedS!=s||Math.Abs(dx)>pad||Math.Abs(dy)>pad;
  if(rebuild){
  ClearLayer();cachedBoard=board;cachedX=ox;cachedY=oy;cachedS=s;
- background=new Bitmap(W,H,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+ dx=dy=0;
+ background=new Bitmap(W+2*pad,H+2*pad,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
  using(var layer=Graphics.FromImage(background)){
- g=layer;g.Clear(BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;
+ g=layer;g.Clear(BackColor);g.TranslateTransform(pad,pad);g.SmoothingMode=SmoothingMode.AntiAlias;
  if(gridOn)using(var brush=new SolidBrush(dots)){
  float r=Math.Max(1,s*.055f);
  for(int i=0;i<board.n;i++){
- var p=P(i);if(p.X<0||p.X>W||p.Y<80||p.Y>H)continue;
+ var p=P(i);if(p.X< -pad||p.X>W+pad||p.Y< -pad||p.Y>H+pad)continue;
  g.FillEllipse(brush,p.X-r,p.Y-r,r*2,r*2);}}
  var selected=hover;hover=null;preview.Clear();previewSource=null;
  foreach(var b in board.a){
@@ -508,15 +572,16 @@ class Fluxo:Form{
  foreach(var b in board.a){
  if(!(b.red||b.gone)||!dynamicArrows.Add(b))continue;
  using(var layer=Graphics.FromImage(background))
- using(var erase=new Pen(BackColor,Math.Max(8,s*.91f)){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
+ using(var erase=new Pen(BackColor,s*.97f){LineJoin=LineJoin.Round,StartCap=LineCap.Round,EndCap=LineCap.Round})
  using(var dot=new SolidBrush(dots)){
+ layer.TranslateTransform(pad+cachedX-ox,pad+cachedY-oy);
  layer.SmoothingMode=SmoothingMode.AntiAlias;
  var points=b.p.Select(P).ToArray();layer.DrawLines(erase,points);
  float r=Math.Max(1,s*.055f);
  if(gridOn)foreach(var p in points)layer.FillEllipse(dot,p.X-r,p.Y-r,r*2,r*2);
  }}
  g.CompositingMode=CompositingMode.SourceCopy;
- g.DrawImageUnscaled(background,0,0);
+ g.DrawImageUnscaled(background,dx-pad,dy-pad);
  g.CompositingMode=CompositingMode.SourceOver;GridLines();
  var candidate=!menu&&!modal&&hover!=null&&hover.special?hover:null;
  if(previewSource!=candidate||previewRemoved!=removed){
@@ -537,28 +602,31 @@ class Fluxo:Form{
    Box(0,0,W,80,paper,0);
    Brand.Mark(g,16,17,45,mint,orange);Label("ViraFlecha",65,38,21,headline);
    Box(188,21,146,38,panel,12);
-   Label("Fase "+level.ToString("N0"),261,40,17,headline,true);
+   if(Boss)Crown(350,39,9,BossColor);
+   Label(mode==0?T("level",level):ModeName(mode)+"  #"+map,261,40,mode==0?17:15,headline,true,true,136);
    for(int i=0;i<6;i++)Label("♥",W/2-75+30*i,39,26,i<lives?Danger:subtle,true);
-   Label(budget.ToString(),W-213,29,22,headline,true);
-   Label("JOGADAS",W-213,55,11,muted,true);
+   Label(budget.ToString(),W-213,29,22,budget<=10?Danger:headline,true);
+   Label(T("moves"),W-213,55,11,muted,true);
    Box(W-153,21,1,38,subtle,0);
    Label((board.a.Count-removed).ToString(),W-91,29,22,mint,true);
-   Label("SETAS",W-91,55,11,muted,true);
+   Label(T("arrows"),W-91,55,11,muted,true);
    Box(0,H-44,W,44,paper,0);
-   Box(0,80,W,4,panel,0);Box(0,80,W*removed/board.a.Count,4,mint,0);
-   string status=holding?(board.Block(pressed)==0?"Caminho livre":"Bloqueio no círculo vermelho"):"Clique para liberar    •    Segure para ver a rota";
-   if(checkpoint!=null&&!holding)status="✓  Checkpoint de 50%    •    Segure para ver o caminho";
-   Label(status,24,H-23,14,holding&&board.Block(pressed)>0?Danger:holding||checkpoint!=null?mint:ink);
-   string bonus=hover!=null&&hover.special?"Bônus agora   +"+preview.Count:"Bônus necessários   "+Math.Max(0,board.a.Count-removed-budget);
-   Label(bonus,W-370,H-23,14,orange,true);
-   Label(failed?"Erro ao salvar":((int)(zoom*100))+"%",W-215,H-23,14,muted,true);DrawGridSwitch();
+   Box(0,80,W,4,panel,0);Box(0,80,W*removed/board.a.Count,4,Boss?BossColor:mint,0);
+   string status=holding?T(board.Block(pressed)==0?"open":"blocked"):T("help");
+   if(checkpoint!=null&&!holding)status="✓  "+T("checkpoint")+"  •  "+T("livesOnly");
+   if(mode!=0&&!holding){Button(FreeExit,T("menu")+"  Esc",false);status=checkpoint!=null?"✓  "+T("checkpoint"):T("hold");}
+   Label(status,mode!=0&&!holding?146:24,H-23,14,holding&&board.Block(pressed)>0?Danger:holding||checkpoint!=null?mint:ink,false,true,W-(mode!=0&&!holding?620:490));
+   string bonus=hover!=null&&hover.special?T("bonus")+"  +"+preview.Count:T("need")+"  "+Math.Max(0,board.a.Count-removed-budget);
+   Label(bonus,W-370,H-23,14,orange,true,true,184);
+   Label(failed?T("error"):Math.Round(zoom*100)+"%",W-215,H-23,14,muted,true,true,106);DrawGridSwitch();
+   if(Intro){BossIntro(now);return;}
    if(modal&&now-finish>1.12){
    int x=W/2,y=H/2;
    Box(0,0,W,H,Color.FromArgb(195,6,11,23),0);
    if(won){Victory();return;}if(choosing){DrawChoice();return;}
    Box(x-245,y-83,490,166,panel,23);
-   Label(won?(level==Total?"10.000 fases concluídas!":"Fase "+level+" concluída!"):lives==0?"Sem vidas":"Bônus insuficientes",x,y-21,27,won?mint:orange,true);
-   Label(won?(level==Total?"Campanha completa":"A seguir, fase "+(level+1)):"Nova tentativa com seis vidas",x,y+27,17,ink,true);
+   Label(T(exhausted?"out":"empty"),x,y-21,27,orange,true);
+   Label(T("retry"),x,y+27,17,ink,true);
    }
  }
 }
@@ -576,8 +644,3 @@ static class Brand {
  using(var brush=new SolidBrush(ember))g.FillEllipse(brush,65,65,17,17);
  g.Restore(state);}
 }
-
-
-
-
-
