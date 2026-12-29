@@ -1,0 +1,95 @@
+﻿using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+// Mistura local em PCM. Os eventos do jogo só colocam sons na fila.
+sealed class Effects : IDisposable {
+ [StructLayout(LayoutKind.Sequential,Pack=2)]struct Format {
+ public ushort tag,channels;public uint rate,bytes;public ushort align,bits,extra;}
+ [StructLayout(LayoutKind.Sequential)]struct Header {
+ public IntPtr data;public uint size,recorded;public IntPtr user;public uint flags,loops;public IntPtr next,reserved;}
+ [DllImport("winmm.dll")]static extern uint waveOutOpen(out IntPtr h,uint id,ref Format fmt,IntPtr callback,IntPtr param,uint flags);
+ [DllImport("winmm.dll")]static extern uint waveOutPrepareHeader(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")]static extern uint waveOutUnprepareHeader(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")]static extern uint waveOutWrite(IntPtr h,IntPtr p,int size);
+ [DllImport("winmm.dll")]static extern uint waveOutReset(IntPtr h);
+ [DllImport("winmm.dll")]static extern uint waveOutClose(IntPtr h);
+ class Voice { public short[] sample;public int pos; }
+ readonly List<Voice> voices=new List<Voice>();
+ readonly AutoResetEvent wake=new AutoResetEvent(false);
+ readonly short[][] clips=new short[8][];
+ volatile bool closing;
+ volatile int volume;
+ Thread thread;
+ public void Volume(int value){
+ lock(voices){volume=value;if(value==0){voices.Clear();pending=0;tapPos=-1;}}}
+ int pending,tapPos=-1,tail;
+ public void Play(int id){
+ if(volume==0||closing)return;
+ lock(voices){
+ if(thread==null){thread=new Thread(Output){IsBackground=true,Name="ViraFlecha SFX"};thread.Start();}
+ if(id==0)pending++;
+ else {
+ if(voices.Count>=10)voices.RemoveAt(0);
+ voices.Add(new Voice{sample=clips[id]});}}
+ wake.Set();}
+ public Effects(){
+ using(var r=new BinaryReader(typeof(Effects).Assembly.GetManifestResourceStream("Efeitos"))){
+ for(int i=0;i<clips.Length;i++){
+ int n=r.ReadInt32();clips[i]=new short[n];Buffer.BlockCopy(r.ReadBytes(2*n),0,clips[i],0,2*n);}}}
+ const int Samples=480;
+ int[] mix=new int[Samples];short[] block=new short[Samples];
+ bool Mix(){
+ lock(voices){
+ if(voices.Count==0&&pending==0&&tapPos<0){
+ if(tail==0)return false;
+ tail--;Array.Clear(block,0,Samples);return true;}
+ tail=12;
+ Array.Clear(mix,0,Samples);
+ // Canal exclusivo para o toque. Preserva o ataque e encurta apenas a cauda em rajadas.
+ for(int i=0;i<Samples;i++){
+ if(tapPos<0){
+ if(pending==0)break;
+ pending--;tapPos=0;}
+ mix[i]=clips[0][tapPos]*7/4;
+ tapPos++;
+ if(tapPos>=clips[0].Length||(pending>0&&tapPos>=1440))tapPos=-1;
+ }
+ for(int k=voices.Count-1;k>=0;k--){
+ Voice v=voices[k];int count=Math.Min(Samples,v.sample.Length-v.pos);
+ for(int i=0;i<count;i++)mix[i]+=v.sample[v.pos++];
+ if(v.pos==v.sample.Length)voices.RemoveAt(k);}
+ for(int i=0;i<Samples;i++)block[i]=(short)Math.Min(32767,Math.Max(-32768,mix[i]*volume/100));
+ return true;}}
+ void Output(){
+ IntPtr h=IntPtr.Zero;var buffers=new IntPtr[6];int size=Marshal.SizeOf(typeof(Header));
+ try{
+ var format=new Format{tag=1,channels=1,rate=48000,bytes=96000,align=2,bits=16};
+ if(waveOutOpen(out h,0xffffffff,ref format,wake.SafeWaitHandle.DangerousGetHandle(),IntPtr.Zero,0x50000)!=0)return;
+ for(int i=0;i<buffers.Length;i++){
+ var p=buffers[i]=Marshal.AllocHGlobal(size+Samples*2);
+ Marshal.StructureToPtr(new Header{data=p+size,size=Samples*2},p,false);
+ if(waveOutPrepareHeader(h,p,size)!=0)return;}
+ int index=0;int offset=Marshal.OffsetOf(typeof(Header),"flags").ToInt32();
+ while(!closing){
+ IntPtr p=buffers[index];
+ if((Marshal.ReadInt32(p,offset)&16)!=0){wake.WaitOne(15);continue;}
+ if(!Mix()){wake.WaitOne();continue;}
+ Marshal.Copy(block,0,p+size,Samples);
+ if(waveOutWrite(h,p,size)!=0)return;
+ index=(index+1)%buffers.Length;}
+ }catch(Exception){ /* O jogo também funciona sem dispositivo de áudio. */ }
+ finally{
+ if(h!=IntPtr.Zero){
+ waveOutReset(h);
+ foreach(var p in buffers)if(p!=IntPtr.Zero){waveOutUnprepareHeader(h,p,size);Marshal.FreeHGlobal(p);}
+ waveOutClose(h);}
+ lock(voices){voices.Clear();pending=tail=0;tapPos=-1;thread=null;}
+ }}
+ public void Dispose(){closing=true;wake.Set();var t=thread;if(t==null||t.Join(350))wake.Dispose();}
+}
+
+
+

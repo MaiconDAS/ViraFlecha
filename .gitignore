@@ -1,0 +1,11 @@
+dist/
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.exe
+*.pdb
+*.log
+*.zip
+Fluxo-campanha100.txt*
