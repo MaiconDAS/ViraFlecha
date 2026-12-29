@@ -49,7 +49,16 @@ sealed class Effects : IDisposable {
  double thump=Math.Sin(2*Math.PI*(92*t+10*(1-Math.Exp(-t*35))));
  clips[8][i]=(short)(Math.Min(1,t*300)*Math.Min(1,(34000-i)/2000.0)*(17000*thump*Math.Exp(-7*t)+13500*filter*Math.Exp(-35*(t-.25)*(t-.25))));
  }}
- const int Samples=480;
+ // Cinco blocos de 10 ms cobrem as pausas de até 41 ms medidas no Windows.
+ const int Samples=480,BufferCount=5;
+ public const double LeadSeconds=(BufferCount-.5)*Samples/48000.0;
+ // Mantém os sons isolados intactos e suaviza picos antes da conversão para PCM.
+ static short Limit(int value){
+ int peak=Math.Abs(value);
+ if(peak<=23000)return (short)value;
+ int extra=peak-23000;
+ return (short)(Math.Sign(value)*(23000+extra*8000L/(extra+8000)));
+ }
  int[] mix=new int[Samples];short[] block=new short[Samples];
  void Mix(){
  lock(voices){
@@ -70,13 +79,15 @@ sealed class Effects : IDisposable {
  }
  for(int k=voices.Count-1;k>=0;k--){
  Voice v=voices[k];int count=Math.Min(Samples,v.sample.Length-v.pos);
- for(int i=0;i<count;i++)mix[i]+=v.sample[v.pos++];
+ int gain=v.sample==clips[6]?70:v.sample==clips[7]?85:100;
+ for(int i=0;i<count;i++)mix[i]+=v.sample[v.pos++]*gain/100;
  if(v.pos==v.sample.Length)voices.RemoveAt(k);}
- for(int i=0;i<Samples;i++)block[i]=(short)Math.Min(32767,Math.Max(-32768,mix[i]*volume/100));
+ for(int i=0;i<Samples;i++)block[i]=(short)(Limit(mix[i])*volume/100);
  }}
  void Output(){
- IntPtr h=IntPtr.Zero;var buffers=new IntPtr[3];int size=Marshal.SizeOf(typeof(Header));
+ IntPtr h=IntPtr.Zero;var buffers=new IntPtr[BufferCount];int size=Marshal.SizeOf(typeof(Header));
  try{
+ try{Thread.CurrentThread.Priority=ThreadPriority.AboveNormal;}catch(System.Security.SecurityException){}
  var format=new Format{tag=1,channels=1,rate=48000,bytes=96000,align=2,bits=16};
  if(waveOutOpen(out h,0xffffffff,ref format,wake.SafeWaitHandle.DangerousGetHandle(),IntPtr.Zero,0x50000)!=0)return;
  for(int i=0;i<buffers.Length;i++){

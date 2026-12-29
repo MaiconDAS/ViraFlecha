@@ -420,7 +420,7 @@ partial class Fluxo:Form{
  if(b.hit>0){
  b.firstHit=!b.red;
  if(b.firstHit){errors++;lives--;b.red=true;}
- impacts.Add(new Impact{lost=b.firstHit,last=lives==0,due=b.start+b.Approach-.023});
+ impacts.Add(new Impact{lost=b.firstHit,last=lives==0,due=b.start+b.Approach-Effects.LeadSeconds});
  }
  else {int before=removed;Release(b);roundBest=Math.Max(roundBest,removed-before);MarkHalf();}
  if(exhausted){ForgetHalf();Sound(7);}

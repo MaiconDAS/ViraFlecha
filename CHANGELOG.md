@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 2.1.1
+
+- A fila de áudio passou de 30 para 50 ms e a reprodução ganhou prioridade para reduzir cortes durante a partida.
+- Um limitador suave controla picos quando vários efeitos tocam juntos. Os sons de perda de vida e de derrota ficaram mais baixos.
+- O som de colisão foi sincronizado com a nova duração da fila.
+
 ## 2.1.0
 
 - **Sair** ou **Esc** abre uma confirmação para voltar ao menu. Cancelar mantém a partida em andamento.
