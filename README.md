@@ -26,7 +26,7 @@ Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de e
 
 - **Brancas** seguem a direção da ponta. Uma saída livre pode abrir outras rotas.
 - **Vermelhas** já custaram uma vida. Elas saem automaticamente assim que todos os obstáculos à frente desaparecem. Repetir a colisão na mesma seta não custa outra vida.
-- **Laranjas** levam até oito setas comuns próximas com a saída livre. Passe o mouse sobre uma laranja desbloqueada para ver o bônus disponível. Às vezes compensa esperar.
+- **Laranjas** removem de cinco a oito brancas pela distância entre as pontas, mesmo bloqueadas. Se restarem menos de cinco, levam todas as brancas. Passe o mouse sobre uma laranja livre para ver os alvos atuais.
 - **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. O checkpoint vale durante a sessão.
 
 Ao vencer, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fase desbloqueada fica salva. Depois da fase 10.000, a campanha volta à primeira.
@@ -68,7 +68,7 @@ A primeira chamada gera **dist/ViraFlecha.exe**. A segunda também percorre uma 
 | tests | Validação de rotas e dados de referência |
 | docs | Capturas e [relatório por fase](docs/validacao.csv) |
 
-Na versão 1.0.0, a verificação completa executa **3.382.470 jogadas**. O relatório registra uma solução possível, sem afirmar que ela é a mais curta. As colunas Antes e Depois comparam pares de pontas que apontam na mesma direção e ficam a uma distância de até √5 casas, antes e depois da revisão dos mapas.
+A verificação completa executa **3.059.840 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta. As colunas Antes e Depois comparam pares de pontas que apontam na mesma direção e ficam a uma distância de até √5 casas, antes e depois da revisão dos mapas.
 
 ## Licença e créditos
 

@@ -20,12 +20,13 @@ sealed class Effects : IDisposable {
  readonly List<Voice> voices=new List<Voice>();
  readonly AutoResetEvent wake=new AutoResetEvent(false);
  readonly short[][] clips=new short[8][];
- volatile bool closing;
+ volatile bool closing,focused=true;
+ public void Focus(bool active){focused=active;if(!closing)wake.Set();}
  volatile int volume;
  Thread thread;
  public void Volume(int value){
  lock(voices){volume=value;if(value==0){voices.Clear();pending=0;tapPos=-1;}}}
- int pending,tapPos=-1,tail;
+ int pending,tapPos=-1;
  public void Play(int id){
  if(volume==0||closing)return;
  lock(voices){
@@ -41,19 +42,20 @@ sealed class Effects : IDisposable {
  int n=r.ReadInt32();clips[i]=new short[n];Buffer.BlockCopy(r.ReadBytes(2*n),0,clips[i],0,2*n);}}}
  const int Samples=480;
  int[] mix=new int[Samples];short[] block=new short[Samples];
- bool Mix(){
+ void Mix(){
  lock(voices){
  if(voices.Count==0&&pending==0&&tapPos<0){
- if(tail==0)return false;
- tail--;Array.Clear(block,0,Samples);return true;}
- tail=12;
+ Array.Clear(block,0,Samples);return;}
  Array.Clear(mix,0,Samples);
  // Canal exclusivo para o toque. Preserva o ataque e encurta apenas a cauda em rajadas.
  for(int i=0;i<Samples;i++){
  if(tapPos<0){
  if(pending==0)break;
  pending--;tapPos=0;}
- mix[i]=clips[0][tapPos]*7/4;
+ // Atenua o final antes do próximo ataque para evitar estalos.
+ int tap=clips[0][tapPos]*2;
+ if(pending>0&&tapPos>1200)tap=tap*Math.Max(0,1440-tapPos)/240;
+ mix[i]=tap;
  tapPos++;
  if(tapPos>=clips[0].Length||(pending>0&&tapPos>=1440))tapPos=-1;
  }
@@ -62,9 +64,9 @@ sealed class Effects : IDisposable {
  for(int i=0;i<count;i++)mix[i]+=v.sample[v.pos++];
  if(v.pos==v.sample.Length)voices.RemoveAt(k);}
  for(int i=0;i<Samples;i++)block[i]=(short)Math.Min(32767,Math.Max(-32768,mix[i]*volume/100));
- return true;}}
+ }}
  void Output(){
- IntPtr h=IntPtr.Zero;var buffers=new IntPtr[6];int size=Marshal.SizeOf(typeof(Header));
+ IntPtr h=IntPtr.Zero;var buffers=new IntPtr[3];int size=Marshal.SizeOf(typeof(Header));
  try{
  var format=new Format{tag=1,channels=1,rate=48000,bytes=96000,align=2,bits=16};
  if(waveOutOpen(out h,0xffffffff,ref format,wake.SafeWaitHandle.DangerousGetHandle(),IntPtr.Zero,0x50000)!=0)return;
@@ -76,7 +78,11 @@ sealed class Effects : IDisposable {
  while(!closing){
  IntPtr p=buffers[index];
  if((Marshal.ReadInt32(p,offset)&16)!=0){wake.WaitOne(15);continue;}
- if(!Mix()){wake.WaitOne();continue;}
+ if(!focused||volume==0){
+ bool idle;
+ lock(voices)idle=voices.Count==0&&pending==0&&tapPos<0;
+ if(idle){wake.WaitOne();continue;}}
+ Mix();
  Marshal.Copy(block,0,p+size,Samples);
  if(waveOutWrite(h,p,size)!=0)return;
  index=(index+1)%buffers.Length;}
@@ -86,7 +92,7 @@ sealed class Effects : IDisposable {
  waveOutReset(h);
  foreach(var p in buffers)if(p!=IntPtr.Zero){waveOutUnprepareHeader(h,p,size);Marshal.FreeHGlobal(p);}
  waveOutClose(h);}
- lock(voices){voices.Clear();pending=tail=0;tapPos=-1;thread=null;}
+ lock(voices){voices.Clear();pending=0;tapPos=-1;thread=null;}
  }}
  public void Dispose(){closing=true;wake.Set();var t=thread;if(t==null||t.Join(350))wake.Dispose();}
 }

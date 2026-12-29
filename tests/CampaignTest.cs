@@ -5,8 +5,26 @@ using System.Linq;
 
 internal static class CampaignTest
 {
+    private static void CheckBonus()
+    {
+        var board = new Board(1);
+        var source = board.a.First(a => a.special);
+        var whites = board.a.Where(a => !a.special).OrderBy(a => board.Distance(source, a)).ToArray();
+        whites[0].red = true;
+        for (int i = 1; i <= whites.Length; i++)
+        {
+            var targets = board.Targets(source);
+            int left = whites.Length - i;
+            if (targets.Length < Math.Min(5, left) || targets.Length > Math.Min(8, left)
+                || !targets.SequenceEqual(whites.Skip(i).Take(targets.Length)))
+                throw new InvalidDataException("Alvos incorretos no bônus com " + left + " brancas.");
+            if (left > 0) whites[i].gone = true;
+        }
+    }
+
     private static void Main()
     {
+        CheckBonus();
         int total = 0;
         using (var file = File.OpenRead(@"tests\rotas.gz"))
         using (var gzip = new GZipStream(file, CompressionMode.Decompress))
