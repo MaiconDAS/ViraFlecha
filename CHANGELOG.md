@@ -1,5 +1,13 @@
 ﻿# Histórico de versões
 
+## 3.3.0
+
+Na primeira abertura, escolha um nome para o perfil ou restaure um backup. Para mudar o nome, clique no lápis em Perfil. Os saves existentes continuam no AppData.
+
+Em Configurações → Backup, exporte um arquivo .vfsave para a Área de Trabalho. Antes de formatar o PC, guarde uma cópia fora dele. A restauração verifica a integridade do arquivo e mostra o nome e a fase antes da confirmação. O jogo cria uma cópia automática do progresso local antes de substituí-lo.
+
+Uma bandeirinha na metade da barra muda de cor quando o checkpoint é registrado.
+
 ## 3.2.0
 
 A laranja lança as seis brancas livres mais próximas pela direção de cada ponta. A seleção é feita antes da saída da laranja. Flechas bloqueadas, vermelhas e especiais ficam fora do bônus. Se houver menos de seis disponíveis, saem somente as livres. A dourada eleva o limite para 12.

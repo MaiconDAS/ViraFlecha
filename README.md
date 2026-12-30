@@ -10,7 +10,7 @@
 
 1. Baixe o arquivo **ViraFlecha.exe** em [Releases](https://github.com/MaiconDAS/ViraFlecha/releases/latest). Para jogar, basta o executável.
 2. Abra o jogo em um PC com Windows de 64 bits e .NET Framework 4.8. A versão inicial não tem assinatura digital.
-3. Clique em **Iniciar campanha** ou escolha **Modo livre**. Siga a direção da ponta até a borda. Se outra peça cruzar a trajetória, libere o caminho primeiro.
+3. Escolha um nome de até 24 caracteres ou restaure um backup existente. Clique em **Iniciar campanha** ou escolha **Modo livre**. Siga a direção da ponta até a borda. Se outra peça cruzar a trajetória, libere o caminho primeiro.
 
 | Controle | Ação |
 | --- | --- |
@@ -96,6 +96,15 @@ Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fas
 
 </details>
 
+## Perfil e backup
+
+O nome aparece no menu. Em **Perfil**, clique no lápis para alterá-lo sem perder as estatísticas. Há um perfil por usuário do Windows. A bandeirinha na metade da barra de progresso muda de cor quando o jogo grava o checkpoint.
+
+1. Entre em **Configurações → Backup → Salvar backup na Área de Trabalho**. O arquivo `.vfsave` inclui nome, preferências, campanha, partidas, checkpoints, estatísticas e recordes.
+2. Antes de formatar, copie o arquivo para outro dispositivo ou armazenamento externo. Guarde-o em local privado, pois o conteúdo inclui o nome e não é criptografado.
+3. No outro PC, abra o jogo e selecione **Restaurar backup** na primeira tela ou em **Configurações → Backup**. Escolha o arquivo, confira o perfil e a fase e confirme.
+4. A restauração substitui o perfil inteiro. Se houver dados no destino, o jogo salva primeiro um arquivo `ViraFlecha-auto-*.vfsave` na Área de Trabalho. Para desfazer, restaure esse arquivo.
+
 ## Dados locais
 
 O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próprios arquivos em %LOCALAPPDATA%. Os nomes antigos foram mantidos para preservar o progresso entre versões.
@@ -105,7 +114,7 @@ O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próp
 | Fluxo-campanha100.txt | Número da fase desbloqueada |
 | Fluxo-campanha100.txt.viraflecha | Tema, histórico de vitórias, maior combo, volume, silêncio e grade |
 
-O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. Para migrar, feche o jogo e copie todos os arquivos que começam com `Fluxo-campanha100.txt`. Compartilhar só o executável não transfere seu histórico.
+O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. O sufixo `.name` guarda o nome. Para migrar, use o menu de backup. Compartilhar só o executável não transfere seu histórico.
 
 ## Estudo da campanha
 

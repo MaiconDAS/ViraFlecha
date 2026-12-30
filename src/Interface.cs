@@ -85,6 +85,17 @@ partial class Fluxo {
  {"quitSaved",new[]{"Ao voltar, você retomará do checkpoint de 50%.","You’ll resume at the 50% checkpoint.","返回时将从半程存档点继续。","आप 50% चेकपॉइंट से फिर खेलेंगे।","Volverás al punto de control del 50 %.","ستستأنف من نقطة حفظ المنتصف.","Vous reprendrez au point de contrôle de 50 %.","ফিরলে ৫০% চেকপয়েন্ট থেকে শুরু হবে।","Anda akan melanjutkan dari titik simpan 50%.","واپسی پر آپ 50% چیک پوائنٹ سے کھیلیں گے۔"}},
  {"keepPlaying",new[]{"Continuar jogando","Keep playing","继续游戏","खेल जारी रखें","Seguir jugando","متابعة اللعب","Continuer à jouer","খেলা চালিয়ে যান","Lanjut bermain","کھیل جاری رکھیں"}},
  {"atlas",new[]{"Mapa","Map","地图","नक्शा","Mapa","الخريطة","Carte","মানচিত্র","Peta","نقشہ"}},
+ {"playerName",new[]{"Nome do jogador","Player name","玩家名称","खिलाड़ी का नाम","Nombre del jugador","اسم اللاعب","Nom du joueur","খেলোয়াড়ের নাম","Nama pemain","کھلاڑی کا نام"}},
+ {"welcomePlayer",new[]{"Como quer ser chamado?","What should we call you?","怎么称呼你？","हम आपको क्या बुलाएँ?","¿Cómo quieres que te llamemos?","بمَ نناديك؟","Comment vous appeler ?","আপনাকে কী নামে ডাকব?","Kami harus memanggilmu apa?","آپ کو کیا کہہ کر پکاریں؟"}},
+ {"renamePlayer",new[]{"Alterar nome","Change name","更改名称","नाम बदलें","Cambiar nombre","تغيير الاسم","Changer de nom","নাম পরিবর্তন করুন","Ubah nama","نام بدلیں"}},
+ {"saveName",new[]{"Salvar nome","Save name","保存名称","नाम सहेजें","Guardar nombre","حفظ الاسم","Enregistrer le nom","নাম সংরক্ষণ করুন","Simpan nama","نام محفوظ کریں"}},
+ {"backup",new[]{"Backup","Backup","备份","बैकअप","Respaldo","نسخ احتياطي","Sauvegarde","ব্যাকআপ","Cadangan","بیک اپ"}},
+ {"exportSave",new[]{"Salvar backup na Área de Trabalho","Save backup to desktop","将备份保存到桌面","डेस्कटॉप पर बैकअप बनाएँ","Guardar copia en el escritorio","حفظ نسخة على سطح المكتب","Enregistrer sur le bureau","ডেস্কটপে ব্যাকআপ রাখুন","Simpan cadangan di desktop","ڈیسک ٹاپ پر بیک اپ محفوظ کریں"}},
+ {"importSave",new[]{"Restaurar backup","Restore backup","恢复备份","बैकअप बहाल करें","Restaurar copia","استعادة نسخة احتياطية","Restaurer une sauvegarde","ব্যাকআপ ফিরিয়ে আনুন","Pulihkan cadangan","بیک اپ بحال کریں"}},
+ {"portable",new[]{"Leve seu perfil e suas partidas para outro computador.","Transfer your profile and games to another computer.","将个人资料和游戏进度转移到其他电脑。","अपनी प्रोफ़ाइल और गेम दूसरे कंप्यूटर पर ले जाएँ।","Lleva tu perfil y partidas a otro equipo.","انقل ملفك وألعابك إلى حاسوب آخر.","Transférez votre profil et vos parties vers un autre ordinateur.","প্রোফাইল ও গেম অন্য কম্পিউটারে নিন।","Pindahkan profil dan permainan ke komputer lain.","اپنا پروفائل اور کھیل دوسرے کمپیوٹر پر منتقل کریں۔"}},
+ {"replaceSave",new[]{"Substituir o progresso atual? Uma cópia será salva na Área de Trabalho.","Replace current progress? A copy will be saved to your desktop.","替换当前进度？现有进度将备份到桌面。","मौजूदा प्रगति बदलें? एक कॉपी डेस्कटॉप पर सहेजी जाएगी।","¿Sustituir el progreso actual? Se guardará una copia en el escritorio.","استبدال التقدم الحالي؟ سنحفظ نسخة على سطح المكتب.","Remplacer la progression actuelle ? Une copie sera créée sur le bureau.","বর্তমান অগ্রগতি বদলাবেন? ডেস্কটপে একটি কপি রাখা হবে।","Ganti progres saat ini? Salinan akan disimpan di desktop.","موجودہ پیش رفت بدلیں؟ ایک نقل ڈیسک ٹاپ پر محفوظ ہو گی۔"}},
+ {"badBackup",new[]{"Não foi possível restaurar o backup. Confira o arquivo e as permissões.","Could not restore the backup. Check the file and permissions.","无法恢复备份，请检查文件及权限。","बैकअप बहाल नहीं हुआ। फ़ाइल और अनुमतियाँ जाँचें।","No se pudo restaurar. Revisa el archivo y los permisos.","تعذرت الاستعادة. تحقق من الملف والأذونات.","Restauration impossible. Vérifiez le fichier et les autorisations.","ব্যাকআপ ফেরানো যায়নি। ফাইল ও অনুমতি দেখুন।","Gagal memulihkan. Periksa berkas dan izin.","بحالی ناکام۔ فائل اور اجازتیں چیک کریں۔"}},
+ {"savedCopy",new[]{"Backup salvo","Backup saved","备份已保存","बैकअप सहेजा गया","Copia guardada","تم حفظ النسخة","Sauvegarde créée","ব্যাকআপ রাখা হয়েছে","Cadangan disimpan","بیک اپ محفوظ ہو گیا"}},
  {"profile",new[]{"Perfil","Profile","个人资料","प्रोफ़ाइल","Perfil","الملف الشخصي","Profil","প্রোফাইল","Profil","پروفائل"}},
  {"continue",new[]{"Continuar","Continue","继续","जारी रखें","Continuar","متابعة","Continuer","চালিয়ে যান","Lanjutkan","جاری رکھیں"}},
  {"auto",new[]{"Sua partida será salva para continuar de onde parou.","Your game will be saved so you can pick up where you left off.","将保存当前进度，方便下次继续。","आपकी प्रगति सहेजी जाएगी।","Se guardará la partida para continuar donde la dejaste.","ستُحفظ اللعبة لتتابع من حيث توقفت.","La partie sera enregistrée pour reprendre ici.","আপনার বর্তমান খেলা সংরক্ষিত হবে।","Permainan disimpan agar bisa dilanjutkan dari sini.","کھیل یہیں سے جاری رکھنے کے لیے محفوظ ہو جائے گا۔"}},
@@ -223,17 +234,19 @@ partial class Fluxo {
  using(var small=new Font(f.FontFamily,size*limit/width,f.Style,GraphicsUnit.Pixel))g.DrawString(str,small,b,x,y,fmt);
  }else g.DrawString(str,f,b,x,y,fmt);
  }}
- Rectangle Tab(int i){return new Rectangle(W/2-280+188*i,H/2-201,184,38);}
+ Rectangle Tab(int i){return new Rectangle(W/2-280+141*i,H/2-201,137,38);}
  Rectangle Item(int i){if(page==1)return new Rectangle(W/2-280+189*(i%3),H/2-147+57*(i/3),182,49);return new Rectangle(W/2-280+286*(i%2),H/2-147+57*(i/2),274,49);}
  bool SettingsHot(Point p){
  if(BackBox.Contains(p))return true;
- for(int i=0;i<3;i++)if(Tab(i).Contains(p))return true;
+ for(int i=0;i<4;i++)if(Tab(i).Contains(p))return true;
+ if(page==3)return ExportBox.Contains(p)||ImportBox.Contains(p);
  if(page==0)return Slider.Contains(p)||MuteBox.Contains(p)||LightBox.Contains(p)||DarkBox.Contains(p);
  for(int i=0;i<(page==1?15:10);i++)if(Item(i).Contains(p))return true;
  return false;}
  bool TabClick(Point p){
- for(int i=0;i<3;i++)if(Tab(i).Contains(p)){page=i;Sound(3);Invalidate();return true;}
+ for(int i=0;i<4;i++)if(Tab(i).Contains(p)){page=i;Sound(3);Invalidate();return true;}
  if(page==0||BackBox.Contains(p))return false;
+ if(page==3){if(ExportBox.Contains(p))ExportDialog();else if(ImportBox.Contains(p))ImportDialog(this);return true;}
  for(int i=0;i<(page==1?15:10);i++)if(Item(i).Contains(p)){
  if(page==1){if(i>=10+Unlocked)return true;style=i;ClearLayer();}else{language=i;TitleText();}
  WritePrefs();Sound(3);Invalidate();break;}
@@ -243,12 +256,12 @@ partial class Fluxo {
  Box(x-308,y-253,616,501,subtle,26);Box(x-307,y-252,614,499,paper,25);
  Label(T("settings"),x,y-230,23,headline,true);
  Box(x-284,y-205,568,46,BackColor,14);
- for(int i=0;i<3;i++){
+ for(int i=0;i<4;i++){
  var r=Tab(i);bool on=i==page;
  if(on||r.Contains(PointToClient(MousePosition)))Box(r.X,r.Y,r.Width,r.Height,on?panel:subtle,11);
- Label(T(i==0?"general":i==1?"style":"language"),r.X+(i==2?104:92),r.Y+19,16,on?mint:ink,true,true,i==2?128:171);
+ Label(T(i==0?"general":i==1?"style":i==2?"language":"backup"),r.X+(i==2?80:69),r.Y+19,16,on?mint:ink,true,true,i==2?93:124);
  if(i==2)using(var globe=new Pen(on?mint:ink,1.35f)){
- int cx=r.X+32,cy=r.Y+19;
+ int cx=r.X+18,cy=r.Y+19;
  g.DrawEllipse(globe,cx-9,cy-9,18,18);
  g.DrawEllipse(globe,cx-4,cy-9,8,18);
  g.DrawLine(globe,cx-9,cy,cx+9,cy);}

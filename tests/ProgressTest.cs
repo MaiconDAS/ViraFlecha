@@ -122,6 +122,35 @@ partial class Fluxo {
   Require(won,"rota");
  }
  void ClickControl(Rectangle r){MenuClick(new Point(r.Left+12,r.Top+15));}
+ internal static void CheckPlayer(string dir){
+  string file=Path.Combine(dir,"legacy"),dest=Path.Combine(dir,"dest");
+  File.WriteAllText(file,"25");
+  File.WriteAllText(file+".viraflecha","0\n5\n2\n150\n9");
+  string backup;
+  using(var c=new Fluxo(file)){
+   Require(c.player==""&&c.level==25&&c.wins==5,"preservar AppData");
+   Require(PlayerStore.Clean("   ")==""&&PlayerStore.Clean(new string('a',25))=="","validar nome");
+   PlayerStore.SaveName(c.NamePath,"  João 李  ");
+   c.RequestStage(0,25,0);while(c.checkpoint==null)c.Play(c.board.a.First(a=>!a.gone));c.ReturnToMenu();
+   c.RequestStage(1,72,0);c.Play(c.board.a[0]);c.ReturnToMenu();
+   backup=ExportTo(dir,c.CaptureFiles(),false);
+  }
+  File.WriteAllText(dest,"4");
+  using(var c=new Fluxo(dest)){
+   int stage;var bytes=ReadBackup(backup);
+   Require(PreviewBackup(bytes,out stage)=="João 李"&&stage==25,"prévia");
+   c.Restore(bytes,dir);
+   Require(c.player=="João 李"&&c.level==25&&c.Current.moves>1&&c.CurrentHalf!=null&&c.snapshots[1].id==72&&c.wins==5,"importação");
+   PreviewBackup(ReadBackup(Directory.GetFiles(dir,"ViraFlecha-auto-*").Single()),out stage);
+   Require(stage==4,"cópia automática");
+   var bad=File.ReadAllBytes(backup);bad[15]^=1;File.WriteAllBytes(backup,bad);
+   bool rejected=false;
+   try{ReadBackup(backup);}catch(InvalidDataException){rejected=true;}
+   Require(rejected&&c.Current.moves>1,"backup inválido");
+   PlayerStore.SaveName(c.NamePath,"Lúcia");
+  }
+  using(var c=new Fluxo(dest))Require(c.player=="Lúcia"&&c.Current.moves>1&&c.level==25,"renomear");
+ }
  internal static void CheckProgress(string file){
   File.WriteAllText(file,"17");
   File.WriteAllLines(file+".viraflecha",new[]{"0","16","5","2850","9","42","0","1","0","3","1"});
@@ -185,7 +214,10 @@ internal static class ProgressTest {
  [STAThread]static void Main(){
   string dir=Path.Combine(Path.GetTempPath(),"ViraFlecha-test-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(dir);
-  try{Fluxo.CheckSkills(Path.Combine(dir,"skills"));Fluxo.CheckProgress(Path.Combine(dir,"save"));Console.WriteLine("Perfis, migração, retomada, mapa, recordes, 6.500 classificações e modo livre OK");}
+  try{
+   Fluxo.CheckPlayer(dir);
+   Fluxo.CheckSkills(Path.Combine(dir,"skills"));
+   Fluxo.CheckProgress(Path.Combine(dir,"progress"));Console.WriteLine("Perfis, migração, retomada, mapa, recordes, 6.500 classificações e modo livre OK");}
   finally{foreach(var f in Directory.GetFiles(dir))File.Delete(f);Directory.Delete(dir);}
  }
 }

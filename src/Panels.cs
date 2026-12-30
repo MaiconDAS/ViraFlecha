@@ -72,6 +72,7 @@ partial class Fluxo {
   Invalidate();
  }
  bool PanelHot(Point p){
+  if(screen==2&&IdentityBox.Contains(p))return true;
   if(CloseButton.Contains(p)||screen<=2&&TrophyLink.Contains(p))return true;
   if(screen==3)return (HasFull&&ResumeButton(0).Contains(p))||(HasHalf&&ResumeButton(1).Contains(p))||ResumeButton(2).Contains(p);
   if(screen!=1)return false;
@@ -81,6 +82,7 @@ partial class Fluxo {
  }
  void PanelClick(Point p){
   if(!PanelHot(p))return;
+  if(screen==2&&IdentityBox.Contains(p)){Identify();return;}
   Sound(3);Invalidate();
   if(CloseButton.Contains(p)){ClosePanel();return;}
   if(screen<=2&&TrophyLink.Contains(p)){galleryParent=screen;screen=4;return;}
@@ -94,7 +96,12 @@ partial class Fluxo {
   int x=W/2,y=H/2;
   Box(x-416,y-250,832,500,subtle,27);Box(x-415,y-249,830,498,paper,26);
   Button(CloseButton,T("back"),false);
-  Label(T(screen==1?"atlas":screen==2?"profile":screen==4?"awards":"continue"),x-384,y-210,26,headline,false,true,307);
+  if(screen==2){
+   var id=IdentityBox;
+   Box(id.X,id.Y,id.Width,id.Height,id.Contains(PointToClient(MousePosition))?subtle:panel,12);
+   Label(player,id.X+14,id.Y+21,20,headline,false,true,227);
+   Label("✎",id.Right-24,id.Y+20,21,mint,true);
+  }else Label(T(screen==1?"atlas":screen==4?"awards":"continue"),x-384,y-210,26,headline,false,true,307);
   Box(x-384,y-182,768,1,subtle,0);
   if(screen<=2){
    var r=TrophyLink;

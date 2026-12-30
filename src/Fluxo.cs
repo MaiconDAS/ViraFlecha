@@ -59,8 +59,12 @@ partial class Board {
 partial class Fluxo:Form{
  const int Total=2000;
  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
- [STAThread] static void Main(){SetProcessDPIAware();Application.EnableVisualStyles();Application.Run(new Fluxo());}
- string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Fluxo-campanha100.txt");
+ [STAThread] static void Main(){SetProcessDPIAware();Application.EnableVisualStyles();try{Application.Run(new Fluxo());}
+ catch(IOException ex){SaveWarning(ex);}
+ catch(UnauthorizedAccessException ex){SaveWarning(ex);}}
+ static void SaveWarning(Exception ex){
+ MessageBox.Show("Não foi possível abrir o perfil no AppData. Verifique o acesso à pasta.\n\n"+ex.Message,"ViraFlecha",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+ string path;
  readonly Random draw=new Random();
  string ModeName(int id){return T(id==1?"easy":id==2?"medium":id==3?"hard":"campaign");}
  int mode,map;
@@ -201,9 +205,10 @@ partial class Fluxo:Form{
  bool modal{get{return won||lives==0||exhausted;}}
  Color mint=Color.FromArgb(81,235,195),ink=Color.FromArgb(189,204,244),muted=Color.FromArgb(143,162,195),panel=Color.FromArgb(28,39,62);
  void Wake(double seconds){until=Math.Max(until,Now+seconds);timer.Start();Invalidate();}
- public Fluxo():this(null){}
+ public Fluxo():this(PlayerStore.DefaultPath()){}
  internal Fluxo(string dataPath){
- if(dataPath!=null)path=dataPath;
+ path=dataPath;
+ if(File.Exists(NamePath))player=PlayerStore.Clean(File.ReadAllText(NamePath));
  Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);Text="ViraFlecha";MinimumSize=new Size(940,600);WindowState=FormWindowState.Maximized;
  DoubleBuffered=true;ResizeRedraw=true;BackColor=Color.FromArgb(13,20,36);
  timer.Tick+=(o,e)=>{PlayImpacts();if(modal&&!won&&!choosing&&Now-finish>2.65)Advance();Invalidate();if(Now>until)timer.Stop();};
@@ -239,7 +244,7 @@ partial class Fluxo:Form{
  if(!sliding)return;
  sliding=false;Capture=false;WritePrefs();Sound(0);Invalidate();}
  void DrawSettings(int x,int y){
- DrawTabs(x,y);if(page!=0){DrawChoices(x,y);Button(BackBox,T("back"),false);return;}
+ DrawTabs(x,y);if(page!=0){if(page==3)DrawBackup(x,y);else DrawChoices(x,y);Button(BackBox,T("back"),false);return;}
 
  Label(T("theme"),x-205,y-141,15,muted);
  Button(LightBox,(light?"✓  ":"")+T("light"),light);Button(DarkBox,(light?"":"✓  ")+T("dark"),!light);
@@ -370,7 +375,8 @@ partial class Fluxo:Form{
  Label(T("map"),a,y-95,12,mint);Label(T("rating")+"  "+Metrics(0,level)[2]+"/100",a+220,y-95,12,orange,true,true,158);
  Stat(a,y-60,turns.ToString(),T("turns"));Stat(a+158,y-60,layers.ToString(),T("layers"));
  Label(T("longest",longest,openings),a,y+1,14,ink,false,false,304);
- Label(T("history"),a,y+51,12,mint);
+ Label(T("history"),a,y+51,12,mint,false,true,133);
+ Label(player,a+224,y+51,14,headline,true,true,148);
  Stat(a,y+82,wins.ToString(),T("wins"));Stat(a+158,y+82,perfect.ToString(),T("perfect"));
  Stat(a,y+147,totalArrows.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo(Locales[language])),T("arrowsWon"));Stat(a+158,y+147,bestCombo.ToString(),T("combo"));
  }
@@ -734,7 +740,7 @@ partial class Fluxo:Form{
    Label((board.a.Count-removed).ToString(),W-91,29,22,mint,true);
    Label(T("arrows"),W-91,55,11,muted,true);
    Box(0,H-44,W,44,paper,0);
-   Box(0,80,W,4,panel,0);Box(0,80,W*removed/board.a.Count,4,Boss?BossColor:mint,0);
+   Box(0,80,W,4,panel,0);Box(0,80,W*removed/board.a.Count,4,Boss?BossColor:mint,0);CheckpointFlag();
    string status=holding?T(board.Hit(pressed,charged)==0?"open":"blocked"):T("help");
    if(checkpoint!=null&&!holding)status="✓  "+T("checkpoint");
    if(!modal)Button(QuitBox,T("exit"),false);
