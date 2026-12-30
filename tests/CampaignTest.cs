@@ -5,24 +5,17 @@ using System.Linq;
 
 internal static class CampaignTest
 {
-    private static void CheckBonus()
+    // rotas.gz registra a regra histórica. O teste das partidas atuais fica em ProgressTest.
+    private static Arrow[] OriginalTargets(Board b, Arrow source, int mode, int id)
     {
-        var board = new Board(1);
-        var source = board.a.First(a => a.special);
-        var whites = board.a.Where(a => !a.special).OrderBy(a => board.Distance(source, a)).ToArray();
-        whites[0].red = true;
-        for (int i = 1; i <= whites.Length; i++)
-        {
-            var targets = board.Targets(source);
-            int left = whites.Length - i;
-            if (targets.Length < Math.Min(5, left) || targets.Length > Math.Min(8, left)
-                || !targets.SequenceEqual(whites.Skip(i).Take(targets.Length)))
-                throw new InvalidDataException("Alvos incorretos no bônus com " + left + " brancas.");
-            if (left > 0) whites[i].gone = true;
-        }
+        int tier = (id - 1) * 5599 / 1999;
+        double reach = 15 - (tier / 10 + tier / 100 * 3) / 155.0;
+        double radius = mode == 0 ? reach * reach : mode == 1 ? 225 : mode == 2 ? 144 : 81;
+        var near = b.a.Where(Board.White).OrderBy(q => b.Distance(source, q)).Take(8).ToArray();
+        return near.Take(Math.Max(5, near.Count(q => b.Distance(source, q) <= radius))).ToArray();
     }
 
-    private static void CheckCorners(Board board, int id)
+    private static void CheckCorners(Board board, int id, int mode = 0)
     {
         var exits = board.a.Where(q => board.Block(q) == 0).ToArray();
         if (exits.Length < 2 || exits.Length > 3)
@@ -54,7 +47,7 @@ internal static class CampaignTest
             {
                 if (q.gone) continue;
                 if (board.Block(q) != 0) throw new InvalidDataException("Rota " + id);
-                if (q.special) foreach (var t in board.Targets(q)) t.gone = true;
+                if (q.special) foreach (var t in OriginalTargets(board, q, mode, id)) t.gone = true;
                 q.gone = true;
                 moves++;
             }
@@ -72,7 +65,7 @@ internal static class CampaignTest
             for (int id = 1; id <= 1500; id++)
             {
                 var b = new Board(id, mode);
-                CheckCorners(b, id);
+                CheckCorners(b, id, mode);
                 if (!unique.Add(string.Join(",", b.a.Select(q => q.p[0] + "/" + q.d))))
                     throw new InvalidDataException("Mapa repetido " + id);
                 int openings = 0, depth = 0, moves = 0;
@@ -86,7 +79,7 @@ internal static class CampaignTest
                     if (q.gone) continue;
                     if (b.Block(q) != 0) throw new InvalidDataException("Bloqueio " + id);
                     moves++;
-                    if (q.special) foreach (var target in b.Targets(q)) target.gone = true;
+                    if (q.special) foreach (var target in OriginalTargets(b, q, mode, id)) target.gone = true;
                     q.gone = true;
                 }
                 if (moves > b.a.Count - b.goal || b.a.Any(q => !q.gone)
@@ -104,7 +97,6 @@ internal static class CampaignTest
     private static void Main()
     {
         CheckFree();
-        CheckBonus();
         int total = 0,previous = 0;
         using (var file = File.OpenRead(@"tests\rotas.gz"))
         using (var gzip = new GZipStream(file, CompressionMode.Decompress))
@@ -136,7 +128,7 @@ internal static class CampaignTest
                     if (arrow.gone || board.Block(arrow) != 0 || --remaining < 0)
                         throw new InvalidDataException("Jogada inválida na fase " + level);
                     if (arrow.special)
-                        foreach (var target in board.Targets(arrow))
+                        foreach (var target in OriginalTargets(board, arrow, 0, level))
                             target.gone = true;
                     arrow.gone = true;
                     total++;

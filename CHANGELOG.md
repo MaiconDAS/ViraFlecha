@@ -1,5 +1,11 @@
 ﻿# Histórico de versões
 
+## 3.2.0
+
+A laranja lança as seis brancas livres mais próximas pela direção de cada ponta. A seleção é feita antes da saída da laranja. Flechas bloqueadas, vermelhas e especiais ficam fora do bônus. Se houver menos de seis disponíveis, saem somente as livres. A dourada eleva o limite para 12.
+
+A prévia, o laboratório, o perfil e as instruções nos dez idiomas acompanham a nova regra. Recalculamos os limites de jogadas e verificamos rotas a partir de cada saída nas 33.500 combinações de tabuleiros e poderes.
+
 ## 3.1.0
 
 As fases 1 a 9 começam só com brancas. Os chefões apresentam a laranja (10), verde (20), azul (50), roxa (500), prateada (900) e dourada (1.400). O Modo livre acompanha a campanha.

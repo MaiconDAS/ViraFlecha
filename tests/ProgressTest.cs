@@ -23,7 +23,14 @@ partial class Fluxo {
      if(q.gone)continue;
      Require(left-->0&&b.Hit(q,boost)==0,"rota equipada "+index);
      if(q.special||q.power!=0){
-      foreach(var t in b.Extras(q,boost))t.gone=true;
+      var targets=b.Extras(q,boost);
+      if(q.special){
+       int count=0;
+       foreach(var candidate in b.a)if(Board.White(candidate)&&b.Block(candidate)==0)count++;
+       Require(targets.Count==Math.Min(count,boost?12:6),"quantidade de brancas livres");
+       foreach(var target in targets)Require(Board.White(target)&&b.Block(target)==0,"alvo bloqueado");
+      }
+      foreach(var t in targets)t.gone=true;
       if(q.power==4)foreach(var w in b.a.Where(Board.White).Take(boost?6:3))w.gone=true;
 
       boost=q.power==5;
@@ -37,6 +44,14 @@ partial class Fluxo {
  internal static void CheckSkills(string file){
   using(var c=new Fluxo(file)){
    c.menu=false;
+   c.level=10;c.Init(false);c.DismissLesson();c.introEnd=-1;
+   var orange=c.board.a.First(q=>q.special);
+   foreach(var q in c.board.a.TakeWhile(q=>q!=orange)){q.gone=true;c.removed++;}
+   var free=c.board.a.Where(q=>Board.White(q)&&c.board.Block(q)==0).OrderBy(q=>c.board.Distance(orange,q)).ToArray();
+   Require(c.board.Targets(orange).SequenceEqual(free.Take(6))&&c.board.Targets(orange,true).SequenceEqual(free.Take(12)),"alvos mais próximos");
+   int before=c.removed;
+   c.Play(orange);
+   Require(c.removed==before+1+Math.Min(free.Length,6)&&free.Take(6).All(q=>q.gone&&!q.absorbed),"animação normal da laranja");
    for(int id=1;id<10;id++){
     c.level=c.frontier=id;c.Init(false);
     Require(c.lesson==0&&c.board.a.All(Board.White)&&c.budget==c.board.a.Count,"capítulo inicial");

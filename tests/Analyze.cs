@@ -68,12 +68,13 @@ class Analyze {
  int lo=int.MaxValue,hi=0;
  foreach(int j in ready){
  int gain=0;foreach(int k in next[j])if(left[k]==1)gain++;
- if(a[j].special)gain+=5;
+ if(a[j].special)gain+=Math.Min(6,ready.Count-1);
  if(a[j].power==4)gain+=3;
  lo=Math.Min(lo,gain);hi=Math.Max(hi,gain);}
  if(hi>lo)decisions++;else ambiguous++;}
  foreach(int k in passes)if(left[k]>0)ready.Remove(k);
  if(a[chosen].power==6&&left[chosen]>0)silver++;
+ var eligible=a[chosen].special?new HashSet<int>(ready):null;
  take(chosen);moves++;steps++;
  int mult=boost?2:1;
  if(a[chosen].power==4){
@@ -82,11 +83,10 @@ class Analyze {
  }
  if(a[chosen].special||a[chosen].power!=0)boost=a[chosen].power==5;
  if(a[chosen].special){
- int taken=0,limit=8*mult;foreach(int k in targets[chosen]){
- if(left[k]<0)continue;
- if(taken<8&&b.Distance(a[chosen],a[k])>b.radius2)limit=Math.Min(limit,Math.Max(5,taken)*mult);
- if(taken>=limit)break;
- take(k);if(++taken==limit)break;}
+ int taken=0;foreach(int k in targets[chosen]){
+ // A remoção da laranja e dos outros alvos não amplia a seleção.
+ if(!eligible.Contains(k))continue;
+ take(k);if(++taken==6*mult)break;}
  }}
  saved[trial]=n-moves;
  if(trial==31){purple=0;silver=0;}
@@ -98,11 +98,38 @@ class Analyze {
   saved=saved.Skip(32).ToArray();
   return string.Join(";",id,n,density,cnt,a.Count(q=>q.power>0)+cnt,goal,guaranteed,saved.Sum(),purple,silver,saved.Take(16).Count(v=>v>=goal),saved.Skip(16).Count(v=>v>=goal),saved.Count(v=>v>=original));
  }
- double pressure=b.goal/(8.0*(n/51));
+ double pressure=b.goal/(6.0*(n/51));
  int score=(int)Math.Round(100*(.31*(1-success/32.0)+.24*pressure+.18*Math.Min(1,layers/155.0)+.17*decisions/steps+.10*ambiguous/steps));
  return string.Join(";",mode,id,score,layers,b.goal,success,100*decisions/steps,100*ambiguous/steps,n);
  }
  static void Main(string[] args){
+ if(args.Contains("--limits")){
+  byte[] limits=new byte[33500];
+  Parallel.For(0,6500,new ParallelOptions{MaxDegreeOfParallelism=6},idx=>{
+   int mode=idx<2000?0:1+(idx-2000)/1500;
+   int id=mode==0?idx+1:1+(idx-2000)%1500;
+   var b=new Board(id,mode);
+   var exits=b.a.Where(q=>b.Block(q)==0).ToArray();
+   for(int tier=mode==0?Board.Tier(id):0;tier<=(mode==0?Board.Tier(id):6);tier++){
+    b.Equip(tier,true);int goal=b.goal;
+    foreach(var first in exits){
+     first.gone=true;bool boost=false;int bonus=0;
+     foreach(var q in b.a){
+      if(q.gone)continue;
+      if(b.Block(q)!=0)throw new InvalidDataException();
+      if(q.special)foreach(var t in b.Targets(q,boost)){t.gone=true;bonus++;}
+      if(q.power==4)foreach(var t in b.a.Where(Board.White).Take(boost?6:3)){t.gone=true;bonus++;}
+      if(q.special||q.power>0)boost=q.power==5;
+      q.gone=true;
+     }
+     goal=Math.Min(goal,bonus);
+     foreach(var q in b.a)q.gone=false;
+    }
+    limits[Board.LimitIndex(mode,id,tier)]=(byte)goal;
+   }
+  });
+  File.WriteAllBytes("assets/Limits.bin",limits);return;
+ }
  if(args.Contains("--balance")){
   var report=new string[6001];report[0]="fase;setas;densidade;laranjas;especiais;meta;economiaGarantida;somaEconomia32;somaRoxa32;travessias32;vitorias16;adiando16;metaAntiga32";
   Parallel.For(0,6000,new ParallelOptions{MaxDegreeOfParallelism=6},i=>report[i+1]=Measure(i/3,new[]{51,68,85}[i%3]));

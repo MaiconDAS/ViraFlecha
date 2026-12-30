@@ -52,7 +52,7 @@ As fases 1 a 9 começam apenas com brancas. Cada poder estreia em um chefão e p
 
 | Fase | Flecha | Efeito |
 | --- | --- | --- |
-| 10 | Laranja | Retira as 5 a 8 brancas mais próximas, conforme a densidade local. |
+| 10 | Laranja | Lança até seis brancas livres próximas. Com a dourada, até 12. |
 | 20 | Verde | Recupera uma vida até o limite de seis. |
 | 50 | Azul | Dá um escudo junto aos corações. Absorve uma falha sem perder vida nem deixar a flecha vermelha. Com a dourada, absorve duas. |
 | 500 | Roxa | Precisa de saída livre. Escolha até três brancas destacadas, mesmo bloqueadas, sem gastar vidas nem jogadas. Com a dourada, escolha até seis. |
@@ -83,7 +83,7 @@ Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de e
 
 - **Brancas** seguem a direção da ponta. Uma saída livre pode abrir outras rotas.
 - **Vermelhas** já custaram uma vida. Elas saem automaticamente assim que todos os obstáculos à frente desaparecem. Repetir a colisão na mesma seta não custa outra vida.
-- **Laranjas** removem de cinco a oito brancas pela distância entre as pontas, mesmo bloqueadas. Se restarem menos de cinco, levam todas as brancas. Passe o mouse sobre uma laranja livre para ver os alvos atuais.
+- **Laranjas** selecionam as seis brancas livres mais próximas pela distância entre as pontas no instante do clique. Se houver menos, saem só as disponíveis. Cada uma percorre a própria rota. Nenhuma bloqueada, vermelha ou especial entra no bônus. Passe o mouse para conferir os alvos.
 - **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. Ao voltar, escolha continuar, restaurar o checkpoint disponível ou recomeçar. Cada dificuldade guarda uma tentativa. Se as jogadas acabarem com setas restantes, o mapa recomeça do zero. Limpar a última seta na última jogada garante a vitória.
 
 Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fase desbloqueada fica salva. Depois da fase 2.000, a campanha volta à primeira.
@@ -109,7 +109,7 @@ O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, z
 
 ## Estudo da campanha
 
-Consulte a [análise das proporções de poderes](docs/equilibrio.md) e a [tabela dos 200 capítulos](docs/capitulos.csv). A distribuição proposta é experimental.
+O estudo histórico usa a regra de laranjas da versão 3.1. Consulte a [análise das proporções de poderes](docs/equilibrio.md) e a [tabela dos 200 capítulos](docs/capitulos.csv). A distribuição proposta é experimental.
 
 ## Compilação e testes
 
@@ -133,7 +133,9 @@ O teste de poderes percorre uma solução por saída nas 33.500 combinações de
 
 O analisador em [tests/Analyze.cs](tests/Analyze.cs) gera [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência usa apenas a laranja. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
 
-A verificação da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
+Para gerar os limites, compile tests/Analyze.cs com os recursos de Compilar.cmd e /main:Analyze. Execute com `--limits` e recompile com o novo assets/Limits.bin antes de gerar as métricas sem argumentos.
+
+A verificação histórica da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
 
 ## Licença e créditos
 

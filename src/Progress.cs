@@ -160,6 +160,10 @@ partial class Fluxo {
    var totals=Totals.Read(r);int n=r.ReadInt32();
    if(n<0||n>31)throw new InvalidDataException();
    for(int i=0;i<n;i++)daily[r.ReadInt32()]=Totals.Read(r);
+   // Os perfis antigos contavam ativações de até oito alvos.
+   if(r.BaseStream.Position==r.BaseStream.Length){
+    totals.powers*=8;foreach(var day in daily.Values)day.powers*=8;
+   }
    stats=totals;
   });
  }
@@ -167,7 +171,7 @@ partial class Fluxo {
   int day=Day;
   foreach(int d in daily.Keys.Where(k=>k<day-27||k>day).ToList())daily.Remove(d);
   QueueFile(StatsPath,Encode(w=>{
-   stats.Write(w);w.Write(daily.Count);foreach(var item in daily){w.Write(item.Key);item.Value.Write(w);}
+   stats.Write(w);w.Write(daily.Count);foreach(var item in daily){w.Write(item.Key);item.Value.Write(w);}w.Write((byte)1);
   }));
  }
  void TickTime(){
@@ -183,7 +187,7 @@ partial class Fluxo {
   foreach(var t in new[]{stats,Today}){
    if(!picking){if(valid){t.hits++;t.streak++;t.peak=Math.Max(t.peak,t.streak);}
    else{t.miss++;t.streak=0;}}
-   t.arrows+=removed-removedBefore;t.powers+=roundPowers;t.bonus+=roundBonus;
+   t.arrows+=removed-removedBefore;t.powers+=6*roundPowers;t.bonus+=roundBonus;
    if(won){
     t.clears++;t.winTime+=active;
     if(!replay&&mode==0){t.course++;t.courseTime+=active;t.courseArrows+=board.a.Count;}

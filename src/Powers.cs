@@ -13,14 +13,25 @@ partial class Board {
   return index<0?0:Order[index];
  }
  public static int Tier(int level){return Unlock.Count(n=>n<=level);}
- // Mapas livres que precisavam da jogada extra da antiga azul nas rotas verificadas.
- public static int Discount(int mode,int id,int powers){return mode==3&&powers==3&&(id==412||id==514||id==875||id==967||id==1365)?1:0;}
+ static class Limits {
+  internal static readonly byte[] Data=Read();
+  static byte[] Read(){
+   using(var input=typeof(Board).Assembly.GetManifestResourceStream("Limits"))
+   using(var reader=new System.IO.BinaryReader(input))return reader.ReadBytes(33500);
+  }
+ }
+ public static int LimitIndex(int mode,int id,int powers){
+  return mode==0?id-1:2000+((mode-1)*1500+id-1)*7+powers;
+ }
+ public static int Required(int mode,int id,int powers){
+  return powers==0?0:Limits.Data[LimitIndex(mode,id,powers)];
+ }
  int mapId,mapMode;
  int baseGoal;
  public int tier;
- public void Equip(int last){
+ public void Equip(int last,bool calibrate=false){
   tier=last;
-  goal=last==0?0:baseGoal-Discount(mapMode,mapId,last);
+  goal=last==0?0:calibrate?baseGoal:Required(mapMode,mapId,last);
   foreach(var q in a){q.power=0;q.special=last>0&&q.orangeSlot;}
   // Distribuição estável, sem alterar as saídas iniciais ou os IDs dos mapas.
   for(int p=2;p<=6;p++){

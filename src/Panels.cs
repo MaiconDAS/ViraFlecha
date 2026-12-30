@@ -131,7 +131,7 @@ partial class Fluxo {
   var v=snapshots[RequestSlot];
   var meta=Metrics(requestMode,requested);
   Label(requestMode==0?T("level",requested):ModeName(requestMode)+"  #"+requested,x,y-137,31,mint,true);
-  if(HasFull)Label("♥ "+v.lives+"     •     "+T("moves")+"  "+(meta[8]-(v.tier==0?0:meta[4]-Board.Discount(requestMode,requested,v.tier))-v.moves+v.credits)+"     •     "+T("arrows")+"  "+v.cells.Count(k=>k!=1)+"     •     "+Duration(v.elapsed),x,y-85,16,ink,true,true,714);
+  if(HasFull)Label("♥ "+v.lives+"     •     "+T("moves")+"  "+(meta[8]-Board.Required(requestMode,requested,v.tier)-v.moves+v.credits)+"     •     "+T("arrows")+"  "+v.cells.Count(k=>k!=1)+"     •     "+Duration(v.elapsed),x,y-85,16,ink,true,true,714);
   else Label(T("checkpoint"),x,y-85,16,ink,true);
   if(HasFull)Button(ResumeButton(0),T("continue")+Forward,true);
   if(HasHalf)Button(ResumeButton(1),T("restore"),!HasFull);
@@ -188,7 +188,7 @@ partial class Fluxo {
  void Profile(int x,int y){
   Label(T("defeated",bossWins)+"   •   ★ "+book.Values.Sum(m=>m.stars),x+75,y-210,15,mint,true,true,260);
   string[] labels={T("time"),T("average"),T("accuracy"),T("speed"),T("streak"),T("cleared"),T("efficiency"),T("forecast")};
-  string[] values={Duration(stats.seconds),stats.clears==0?"—":Duration(stats.winTime/stats.clears),Percent(stats.hits,stats.hits+stats.miss),stats.seconds<1?"—":(stats.hits*60/stats.seconds).ToString("0.0"),stats.peak.ToString(),stats.arrows.ToString("N0"),Percent(stats.bonus,stats.powers*8),Forecast()};
+  string[] values={Duration(stats.seconds),stats.clears==0?"—":Duration(stats.winTime/stats.clears),Percent(stats.hits,stats.hits+stats.miss),stats.seconds<1?"—":(stats.hits*60/stats.seconds).ToString("0.0"),stats.peak.ToString(),stats.arrows.ToString("N0"),Percent(stats.bonus,stats.powers),Forecast()};
   for(int i=0;i<8;i++){
    int left=x-384+i%4*194,top=y-163+i/4*87;
    Box(left,top,185,78,panel,14);

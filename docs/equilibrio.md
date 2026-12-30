@@ -1,5 +1,7 @@
 ﻿# Equilíbrio dos poderes na campanha
 
+> Estudo histórico da versão 3.1. Use o simulador da tag v3.1.0 para reproduzir estes dados. A versão 3.2 alterou o funcionamento das laranjas.
+
 **Proposta para teste** — uma laranja por grupo completo de 68 flechas, até 14 laranjas. Uma unidade de cada outra cor liberada. Máximo de 19 especiais. A versão 3.1 mantém a densidade anterior para permitir comparação.
 
 [Proposta para os 200 capítulos](capitulos.csv) · [Resultados das 2.000 fases](equilibrio.csv) · [Simulador](../tests/Analyze.cs)

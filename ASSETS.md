@@ -6,7 +6,7 @@ A [licença MIT](LICENSE) cobre o código-fonte, os scripts, a automação, o c�
 
 | Recurso | Arquivos |
 | --- | --- |
-| Campanha e dados de referência | assets/Strategy.csv, assets/Fases.bin, assets/Livre.bin, tests/rotas.gz e docs/validacao.csv |
+| Campanha e dados de referência | assets/Limits.bin, assets/Strategy.csv, assets/Fases.bin, assets/Livre.bin, tests/rotas.gz e docs/validacao.csv |
 | Efeitos sonoros | assets/Efeitos.bin |
 | Identidade visual e imagens | assets/ViraFlecha.ico, logotipo e capturas em docs |
 

@@ -28,17 +28,15 @@ partial class Board {
  int k=1;
  for(int j=Step(b.p[0],b.d);j>=0;j=Step(j,b.d),k++)if(grid[j]!=null&&!grid[j].gone)return k;
  return 0;}
- public int goal;public double radius2;
+ public int goal;
  public Arrow[] Targets(Arrow b,bool boost=false){
- // O raio só determina o tamanho do bônus. A busca alcança todo o mapa.
- var near=a.Where(q=>!q.gone&&!q.red&&!q.special&&q.power==0).OrderBy(q=>Distance(b,q)).Take(boost?16:8).ToArray();
- int count=Math.Max(5,near.Take(8).Count(q=>Distance(b,q)<=radius2))*(boost?2:1);
- return near.Take(count).ToArray();}
+ // A prévia e o disparo usam a mesma fotografia, antes de qualquer retirada.
+ if(!b.special||b.gone||Block(b)!=0)return new Arrow[0];
+ return a.Where(q=>White(q)&&Block(q)==0).OrderBy(q=>Distance(b,q)).Take(boost?12:6).ToArray();}
  public int Distance(Arrow b,Arrow q){
  int x=b.p[0]%w-q.p[0]%w,y=b.p[0]/w-q.p[0]/w;return x*x+y*y;}
  public Board(int level,int mode=0){
- int tierLevel=1+(level-1)*5599/1999;double reach=15-((tierLevel-1)/10+((tierLevel-1)/100)*3)/155.0;radius2=reach*reach;
- if(mode!=0){radius2=mode==1?225:mode==2?144:81;level+=(mode-1)*1500;}
+ if(mode!=0)level+=(mode-1)*1500;
  using(var r=new BinaryReader(typeof(Board).Assembly.GetManifestResourceStream(mode==0?"Fases":"Livre"))){
  r.BaseStream.Position=(level-1)*4;
  int begin=r.ReadInt32(),end=r.ReadInt32();r.BaseStream.Position=begin;
@@ -421,7 +419,7 @@ partial class Fluxo:Form{
  Activate(source,group);
  int k=0;
  foreach(var q in group){
- q.picked=picking&&batch==0;q.absorbed=q!=source||q.picked;q.gone=true;q.hit=0;q.start=time-.012+.104*batch+.045*k++;removed++;
+ q.picked=picking&&batch==0;q.absorbed=q.picked;q.gone=true;q.hit=0;q.start=time-.012+.104*batch+.045*k++;removed++;
  Wake(q.start-time+(q.absorbed?.17:.46)/ExitSpeed+.025);
  }
  batch++;
@@ -619,7 +617,7 @@ partial class Fluxo:Form{
  else if(b.gone&&age>=0){
  float dist=dx>0?W-head.X:dx<0?head.X:dy>0?H-head.Y:head.Y;
  shift=(float)((Math.Max(0,dist)/s+n+2)*(.84+.16*age/.46)*age/.46);color=b.special||b.power!=0?PowerColor(b):mint;}
- else if(age<0)color=b.red?Color.Salmon:orange;
+ else if(age<0)color=b.red?Color.Salmon:PowerColor(b);
  else if(b.hit>0&&age<b.Recoil){
  shift=b.Travel(age);
  bool approaching=age<b.Approach;
