@@ -1,34 +1,65 @@
 //! Shared PCM mixer. No disk access in the device callback.
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-// Short air stroke. Sweep two broad noise bands downwards, without a pitched attack.
-// Prepare four takes once so repeated launches never restart the same waveform.
-fn air_stroke(take: usize) -> Vec<f32> {
-    let len = [4464, 4704, 4320, 4560][take];
-    let tint = [1., 0.93, 1.09, 1.04][take];
-    let mut rng = rand::rngs::StdRng::seed_from_u64(91731 + take as u64);
-    use rand::{Rng, SeedableRng};
-    let (mut top, mut low, mut body, mut rumble, mut air) = (0., 0., 0., 0., 0.);
-    let mut pcm = Vec::with_capacity(len);
-    for n in 0..len {
-        let x = n as f32 / (len - 1) as f32;
-        let wind = rng.gen_range(-1f32..1.);
-        let sweep = (1. - x).powi(2) * tint;
-        top += (0.105 + 0.36 * sweep) * (wind - top);
-        low += (0.045 + 0.13 * sweep) * (wind - low);
-        body += (0.045 + 0.12 * sweep) * (top - body);
-        rumble += 0.023 * (body - rumble);
-        air += (0.27 + 0.30 * sweep) * (top - air);
-        let envelope = (1. - (-x * 18.).exp()) * (1. - x).powi(2);
-        let accent = (-((x - 0.20) * 7.).powi(2)).exp();
-        let sample =
-            envelope * (0.95 * (body - rumble) + 0.86 * (air - low) + 0.21 * accent * (top - air));
-        pcm.push(sample);
+// One continuous airflow for all white arrows. Launches renew the breeze
+// without resetting the filter state, stacking samples or cutting off a tail.
+struct Breeze {
+    seed: u32,
+    dt: f32,
+    age: f32,
+    gain: f32,
+    level: f32,
+    color: f32,
+    filters: [f32; 6],
+}
+impl Breeze {
+    fn new(rate: u32) -> Self {
+        Self {
+            seed: 0x620fe1b3,
+            dt: 1. / rate as f32,
+            age: 1.,
+            gain: 0.,
+            level: 0.,
+            color: 0.,
+            filters: [0.; 6],
+        }
     }
-    let rms = (pcm.iter().map(|v| v * v).sum::<f32>() / len as f32).sqrt();
-    for sample in &mut pcm {
-        *sample = 0.42 * (*sample * 0.12 / rms).tanh();
+    fn launch(&mut self, gain: f32) {
+        self.age = 0.;
+        self.gain = gain;
     }
-    pcm
+    fn next(&mut self) -> f32 {
+        if self.age >= 0.30 {
+            return 0.;
+        }
+        self.age += self.dt;
+        // A soft swell followed by a long, rounded release. Smooth even the
+        // control signals so a second launch halfway through never creates a step.
+        let x = ((self.age - 0.042) / 0.164).clamp(0., 1.);
+        let target = self.gain * (1. - x * x * (3. - 2. * x));
+        let smooth = (self.dt * 84.).min(1.);
+        self.level += smooth * (target - self.level);
+        self.color += self.dt * 56. * ((1. - self.age * 6.8).max(0.) - self.color);
+        self.seed ^= self.seed << 13;
+        self.seed ^= self.seed >> 17;
+        self.seed ^= self.seed << 5;
+        let mut wind = self.seed as i32 as f32 / 2147483648.;
+        let [a, b, c, d, e, f] = &mut self.filters;
+        let cutoff = |hz: f32| {
+            let k = std::f32::consts::TAU * hz * self.dt;
+            k / (1. + k)
+        };
+        let high = cutoff(400. + self.color * 560.);
+        let low = cutoff(1030. + self.color * 1650.);
+        for stage in [a, b, c] {
+            *stage += high * (wind - *stage);
+            wind -= *stage;
+        }
+        for stage in [d, e, f] {
+            *stage += low * (wind - *stage);
+            wind = *stage;
+        }
+        wind * self.level * 0.74 * ((0.30 - self.age) * 40.).clamp(0., 1.)
+    }
 }
 fn clips() -> Vec<Vec<f32>> {
     let mut b = &include_bytes!("../assets/Efeitos.bin")[..];
@@ -59,32 +90,28 @@ fn clips() -> Vec<Vec<f32>> {
             })
             .collect(),
     );
-    out[0] = air_stroke(0);
-    out.extend((1..4).map(air_stroke));
     out
 }
 
 fn mixer(rx: Receiver<(usize, f32)>, rate: u32) -> impl FnMut(usize, &mut dyn FnMut(f32)) {
     let clips = clips();
-    let mut take = 0;
+    let mut breeze = Breeze::new(rate);
     let ratio = 48000. / rate as f32;
     let mut voices: Vec<(usize, f32, f32)> = Vec::with_capacity(16);
     move |frames, emit| {
         for (id, gain) in rx.try_iter() {
             if gain == 0. {
                 voices.clear();
+                breeze = Breeze::new(rate);
+                continue;
+            }
+            if id == 0 {
+                breeze.launch(gain);
                 continue;
             }
             if voices.len() == 16 {
                 voices.remove(0);
             }
-            let id = if id == 0 {
-                let index = [0, 9, 10, 11][take];
-                take = (take + 1) % 4;
-                index
-            } else {
-                id
-            };
             voices.push((
                 id,
                 0.,
@@ -96,7 +123,7 @@ fn mixer(rx: Receiver<(usize, f32)>, rate: u32) -> impl FnMut(usize, &mut dyn Fn
             ));
         }
         for _ in 0..frames {
-            let mut sample = 0.;
+            let mut sample = breeze.next();
             voices.retain_mut(|(id, offset, gain)| {
                 let clip = &clips[*id];
                 sample += clip[*offset as usize] * *gain;
@@ -239,20 +266,31 @@ fn pcm_bursts() {
 }
 #[test]
 fn rapid_air_strokes() {
-    let sounds = clips();
-    for id in [0, 9, 10, 11] {
-        let clip = &sounds[id];
-        assert!(clip.len() <= 4800);
-        assert_eq!(clip[0], 0.);
-        assert_eq!(*clip.last().unwrap(), 0.);
-        assert!(clip.iter().all(|s| s.abs() < 0.43));
-    }
-    let (tx, rx) = sync_channel(64);
-    let mut mix = mixer(rx, 48000);
-    for _ in 0..32 {
-        tx.send((0, 1.)).unwrap();
-        let mut peak = 0f32;
-        mix(1200, &mut |s| peak = peak.max(s.abs()));
-        assert!(peak > 0.05 && peak < 1.);
+    for rate in [22050u32, 44100, 48000, 96000] {
+        let mut air = Breeze::new(rate);
+        air.launch(1.);
+        let mut rms = |ms: u32| {
+            let n = rate * ms / 1000;
+            ((0..n).map(|_| air.next().powi(2)).sum::<f32>() / n as f32).sqrt()
+        };
+        let onset = rms(5);
+        let rise = rms(25);
+        let body = rms(50);
+        let fall = rms(70);
+        let tail = rms(100);
+        println!("{rate} Hz: {onset} {rise} {body} {fall} {tail}");
+        assert!(
+            onset < body * 0.4 && rise < body && body > 0.01 && fall < body && tail < fall * 0.4
+        );
+        let (tx, rx) = sync_channel(64);
+        let mut mix = mixer(rx, rate);
+        for _ in 0..32 {
+            tx.send((0, 1.)).unwrap();
+            let mut peak = 0f32;
+            mix((rate / 40) as usize, &mut |s| peak = peak.max(s.abs()));
+            assert!(peak > 0.01 && peak < 0.7);
+        }
+        mix(rate as usize / 3, &mut |_| {});
+        mix(100, &mut |s| assert_eq!(s, 0.));
     }
 }

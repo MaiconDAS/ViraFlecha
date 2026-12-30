@@ -1,5 +1,9 @@
 ﻿# Histórico de versões
 
+## 4.1.2
+
+As flechas brancas compartilham uma corrente de ar contínua. O som cresce gradualmente e perde força ao longo do movimento. Durante cliques rápidos, cada saída prolonga o sopro sem empilhar efeitos. Os sons de poderes e colisões permanecem iguais.
+
 ## 4.1.1
 
 As flechas brancas agora saem com um sopro de ar curto. Quatro variações de 90 a 98 ms se alternam para suavizar sequências rápidas de cliques. O efeito é sintetizado na inicialização e usa o mesmo controle de volume do jogo. Os outros efeitos e as regras das fases permanecem iguais.
