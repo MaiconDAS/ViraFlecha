@@ -1,4 +1,12 @@
-# Histórico de versões
+﻿# Histórico de versões
+
+## 3.0.0
+
+- Retome uma partida com o tabuleiro, as vidas, as jogadas, os poderes e a câmera preservados. O checkpoint de 50% continua disponível quando restam jogadas.
+- Navegue por 200 capítulos, consulte estrelas e recordes e repita fases sem perder o avanço principal.
+- Compare a dificuldade dos mapas com 32 simulações por fase. Acompanhe tempo, precisão e evolução semanal no perfil offline.
+- Descubra seis flechas especiais ao longo da campanha. Cada estreia tem uma explicação antes de o relógio começar. O Modo livre respeita os desbloqueios da campanha.
+- Verificamos as 2.000 fases de campanha e os 4.500 mapas livres com os seis conjuntos de poderes, em 29.000 combinações ao todo.
 
 ## 2.1.1
 

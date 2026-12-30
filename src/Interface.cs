@@ -12,14 +12,15 @@ partial class Fluxo {
  double introEnd=-1,roundStart;
  bool Boss{get{return mode==0&&level%10==0;}}
  int Chapter{get{return (level-1)/10+1;}}
- bool Intro{get{return Boss&&!menu&&Now<introEnd;}}
+ bool Intro{get{return !menu&&(lesson!=0||Boss&&Now<introEnd);}}
  static readonly int[] Milestones={2,10,20,100,200};
  int Unlocked{get{return Array.FindAll(Milestones,n=>bossWins>=n).Length;}}
  int Tier{get{return level==Total?4:level%1000==0?3:level%100==0?2:level%50==0?1:0;}}
  string BossTitle{get{return T("boss"+Tier);}}
  Color BossColor{get{return Tier==0?Danger:Tier==1?(light?Color.DarkViolet:Color.FromArgb(201,158,255)):Tier==3?mint:light?Color.FromArgb(161,88,0):Color.FromArgb(255,204,91);}}
  void BeginRound(){
- reward=false;born=Now;introEnd=born+(Boss?1.2:0);roundStart=introEnd;
+ lesson=mode==0?Array.IndexOf(Board.Unlock,level)+1:0;
+ reward=false;active=0;sampledAt=Now;born=Now;introEnd=born+(Boss?1.2:0);roundStart=introEnd;
  if(Boss){Sound(8);Wake(1.28);}
  }
  void Crown(float x,float y,float r,Color color){
@@ -64,11 +65,11 @@ partial class Fluxo {
  Label(level==Total?T("finished"):T("chapterDone",Chapter),x,y-124,26,headline,true,true,518);
  int stars=errors==0?3:errors<3?2:1;
  for(int i=0;i<3;i++)Label("★",x+36*(i-1),y-86,28,i<stars?BossColor:subtle,true);
- int sec=Math.Max(0,(int)(finish-roundStart));
+ int sec=(int)active;
  Label((sec/60).ToString("00")+":"+(sec%60).ToString("00")+"   •   "+T("arrows")+" "+removed,x,y-48,17,ink,true);
  Label(T("score",moves,errors,roundBest),x,y-17,15,muted,true,true,518);
  Label(reward?T("earned",10+Unlocked)+"  •  "+GemName(9+Unlocked):T("defeated",bossWins),x,y+12,14,BossColor,true,true,512);
- Button(FreshBox,T("exit"),false);Button(ContinueBox,level==Total?T("cycle"):T("chapterNext")+Forward,true);
+ Button(FreshBox,T("exit"),false);Button(ContinueBox,replay?T("atlas"):level==Total?T("cycle"):T("chapterNext")+Forward,true);
  }
  int page,language,style;
  static readonly string[] Names={"Português","English","简体中文","हिन्दी","Español","العربية","Français","বাংলা","Bahasa Indonesia","اردو"};
@@ -83,6 +84,34 @@ partial class Fluxo {
  {"quitDetail",new[]{"Ao voltar, você começará do zero.","You will start over when you return.","返回时将从头开始。","वापस आने पर फिर से शुरू करना होगा।","Al volver, empezarás de cero.","ستبدأ من جديد عند العودة.","Vous recommencerez à zéro au retour.","ফিরলে শুরু থেকে খেলতে হবে।","Saat kembali, Anda akan mulai dari awal.","واپسی پر شروع سے کھیلنا ہوگا۔"}},
  {"quitSaved",new[]{"Ao voltar, você retomará do checkpoint de 50%.","You’ll resume at the 50% checkpoint.","返回时将从半程存档点继续。","आप 50% चेकपॉइंट से फिर खेलेंगे।","Volverás al punto de control del 50 %.","ستستأنف من نقطة حفظ المنتصف.","Vous reprendrez au point de contrôle de 50 %.","ফিরলে ৫০% চেকপয়েন্ট থেকে শুরু হবে।","Anda akan melanjutkan dari titik simpan 50%.","واپسی پر آپ 50% چیک پوائنٹ سے کھیلیں گے۔"}},
  {"keepPlaying",new[]{"Continuar jogando","Keep playing","继续游戏","खेल जारी रखें","Seguir jugando","متابعة اللعب","Continuer à jouer","খেলা চালিয়ে যান","Lanjut bermain","کھیل جاری رکھیں"}},
+ {"atlas",new[]{"Mapa","Map","地图","नक्शा","Mapa","الخريطة","Carte","মানচিত্র","Peta","نقشہ"}},
+ {"profile",new[]{"Perfil","Profile","个人资料","प्रोफ़ाइल","Perfil","الملف الشخصي","Profil","প্রোফাইল","Profil","پروفائل"}},
+ {"continue",new[]{"Continuar","Continue","继续","जारी रखें","Continuar","متابعة","Continuer","চালিয়ে যান","Lanjutkan","جاری رکھیں"}},
+ {"auto",new[]{"Sua partida será salva para continuar de onde parou.","Your game will be saved so you can pick up where you left off.","将保存当前进度，方便下次继续。","आपकी प्रगति सहेजी जाएगी।","Se guardará la partida para continuar donde la dejaste.","ستُحفظ اللعبة لتتابع من حيث توقفت.","La partie sera enregistrée pour reprendre ici.","আপনার বর্তমান খেলা সংরক্ষিত হবে।","Permainan disimpan agar bisa dilanjutkan dari sini.","کھیل یہیں سے جاری رکھنے کے لیے محفوظ ہو جائے گا۔"}},
+ {"record",new[]{"Recorde","Best time","最佳时间","सर्वश्रेष्ठ समय","Récord","أفضل وقت","Record","সেরা সময়","Waktu terbaik","بہترین وقت"}},
+ {"rating",new[]{"Dificuldade","Difficulty","难度","कठिनाई","Dificultad","الصعوبة","Difficulté","কঠিনতা","Kesulitan","مشکل"}},
+ {"locked",new[]{"Bloqueada","Locked","未解锁","बंद","Bloqueado","مغلق","Verrouillé","লক করা","Terkunci","مقفل"}},
+ {"current",new[]{"Em curso","Current","当前关卡","वर्तमान","Actual","الحالية","En cours","বর্তমান","Saat ini","موجودہ"}},
+ {"plans",new[]{"Simulações ganhas","Simulated wins","模拟胜局","सिमुलेशन जीत","Simulaciones ganadas","محاكاة ناجحة","Simulations gagnées","সিমুলেশনে জয়","Simulasi menang","کامیاب آزمائشیں"}},
+ {"decisions",new[]{"Escolhas distintas","Unequal choices","不同选择","अलग विकल्प","Opciones distintas","خيارات متفاوتة","Choix différents","ভিন্ন বিকল্প","Pilihan berbeda","مختلف انتخاب"}},
+ {"ties",new[]{"Empates locais","Local ties","局部平局","बराबर विकल्प","Empates locales","تعادل محلي","Égalités locales","সমান বিকল্প","Hasil setara","برابر انتخاب"}},
+ {"estimate",new[]{"A dificuldade combina bloqueios, escolhas e 32 simulações.","Difficulty uses blockers, choices and 32 simulations.","难度取决于阻挡、选择和32次模拟。","कठिनाई में बाधाएँ, विकल्प और 32 सिमुलेशन शामिल हैं।","La dificultad combina bloqueos, opciones y 32 simulaciones.","الصعوبة حسب العوائق والخيارات و32 محاكاة.","Difficulté selon les obstacles, les choix et 32 simulations.","বাধা, বিকল্প ও ৩২টি সিমুলেশন থেকে কঠিনতা নির্ধারিত।","Kesulitan dari rintangan, pilihan, dan 32 simulasi.","مشکل رکاوٹوں، انتخاب اور 32 آزمائشوں پر مبنی ہے۔"}},
+ {"replay",new[]{"Jogar novamente","Replay","重玩","फिर खेलें","Volver a jugar","إعادة اللعب","Rejouer","আবার খেলুন","Main lagi","دوبارہ کھیلیں"}},
+ {"resetNote",new[]{"Começar do zero apaga a tentativa e o checkpoint desta fase.","Starting over clears this attempt and its checkpoint.","重新开始将清除本次进度和存档点。","दोबारा शुरू करने पर यह प्रयास और चेकपॉइंट मिट जाएँगे।","Reiniciar borra el intento y el punto de control.","البدء من جديد يحذف المحاولة ونقطة الحفظ.","Recommencer efface la tentative et le point de reprise.","আবার শুরু করলে প্রচেষ্টা ও চেকপয়েন্ট মুছে যাবে।","Mulai ulang menghapus percobaan dan titik simpan.","دوبارہ شروع کرنے سے کوشش اور چیک پوائنٹ مٹ جائیں گے۔"}},
+ {"time",new[]{"Tempo ativo","Active time","游玩时间","सक्रिय समय","Tiempo activo","وقت اللعب","Temps de jeu","খেলার সময়","Waktu aktif","فعال وقت"}},
+ {"average",new[]{"Tempo por vitória","Time per win","平均通关时间","प्रति जीत समय","Tiempo por victoria","الوقت لكل فوز","Temps par victoire","প্রতি জয়ে সময়","Waktu per menang","فی جیت وقت"}},
+ {"accuracy",new[]{"Precisão","Accuracy","准确率","सटीकता","Precisión","الدقة","Précision","নির্ভুলতা","Akurasi","درستگی"}},
+ {"speed",new[]{"Acertos por minuto","Hits per minute","每分钟成功次数","सही चालें प्रति मिनट","Aciertos por minuto","الإصابات في الدقيقة","Réussites par minute","প্রতি মিনিটে সঠিক চাল","Berhasil per menit","فی منٹ درست چالیں"}},
+ {"streak",new[]{"Melhor sequência","Best streak","最佳连胜纪录","सर्वश्रेष्ठ सिलसिला","Mejor racha","أفضل سلسلة","Meilleure série","সেরা ধারাবাহিকতা","Rekor beruntun","بہترین سلسلہ"}},
+ {"cleared",new[]{"Setas removidas","Arrows removed","已消除的箭","हटाए गए तीर","Flechas retiradas","الأسهم المزالة","Flèches retirées","সরানো তীর","Panah dihapus","ہٹائے گئے تیر"}},
+ {"efficiency",new[]{"Potencial das laranjas","Orange efficiency","橙箭利用率","नारंगी दक्षता","Rendimiento naranja","كفاءة البرتقالي","Efficacité orange","কমলা তীরের দক্ষতা","Efisiensi oranye","نارنجی تیر کی کارکردگی"}},
+ {"forecast",new[]{"Tempo até o fim","Time left estimate","预计剩余时间","अनुमानित शेष समय","Tiempo estimado","الوقت المتبقي المقدر","Temps restant estimé","আনুমানিক বাকি সময়","Perkiraan sisa waktu","باقی وقت کا تخمینہ"}},
+ {"week",new[]{"Últimos 7 dias","Last 7 days","最近7天","पिछले 7 दिन","Últimos 7 días","آخر 7 أيام","7 derniers jours","শেষ ৭ দিন","7 hari terakhir","گزشتہ 7 دن"}},
+ {"previous",new[]{"7 dias anteriores","Previous 7 days","此前7天","उससे पहले के 7 दिन","7 días anteriores","الأيام السبعة السابقة","7 jours précédents","আগের ৭ দিন","7 hari sebelumnya","پچھلے 7 دن"}},
+ {"since",new[]{"Dados locais desde a versão 3.0 • A previsão usa seu ritmo na campanha.","Local data since 3.0 • Estimate based on your campaign pace.","自3.0版起的本地数据 • 根据闯关速度估算。","3.0 से स्थानीय आँकड़े • अभियान की गति पर आधारित अनुमान।","Datos locales desde 3.0 • Estimación según tu ritmo de campaña.","بيانات محلية منذ 3.0 • التقدير حسب سرعتك في الحملة.","Données locales depuis la 3.0 • Estimation selon votre rythme en campagne.","৩.০ থেকে স্থানীয় তথ্য • অভিযানের গতি অনুযায়ী অনুমান।","Data lokal sejak 3.0 • Perkiraan berdasarkan laju kampanye.","3.0 سے مقامی اعداد و شمار • مہم کی رفتار پر مبنی تخمینہ۔"}},
+ {"awards",new[]{"Conquistas","Achievements","成就","उपलब्धियाँ","Logros","الإنجازات","Succès","অর্জন","Pencapaian","کامیابیاں"}},
+ {"collection",new[]{"Flechas especiais de coleção","Collectible arrow styles","收藏箭头","संग्रह के तीर","Flechas de colección","مجموعة الأسهم","Flèches de collection","সংগ্রহের তীর","Koleksi panah","تیروں کا مجموعہ"}},
+ {"chapters",new[]{"Capítulos completos","Chapters cleared","已完成章节","पूरे अध्याय","Capítulos terminados","الفصول المكتملة","Chapitres terminés","সম্পূর্ণ অধ্যায়","Bab selesai","مکمل ابواب"}},
  {"settings",new[]{"Configurações","Settings","设置","सेटिंग","Ajustes","الإعدادات","Paramètres","সেটিংস","Pengaturan","ترتیبات"}},
  {"general",new[]{"Geral","General","常规","सामान्य","General","عام","Général","সাধারণ","Umum","عمومی"}},
  {"style",new[]{"Flechas","Arrows","箭头","तीर","Flechas","الأسهم","Flèches","তীর","Panah","تیر"}},
@@ -147,6 +176,21 @@ partial class Fluxo {
  {"arrows",new[]{"Setas","Arrows","剩余箭数","तीर","Flechas","الأسهم","Flèches","তীর","Panah","تیر"}},
  {"open",new[]{"Caminho livre","Path clear","路径畅通","रास्ता साफ़ है","Camino libre","المسار مفتوح","Voie libre","পথ খালি","Jalur bebas","راستہ صاف ہے"}},
  {"blocked",new[]{"Bloqueio no círculo vermelho","Obstacle in the red circle","红圈内有障碍","लाल घेरे में रुकावट है","Obstáculo en el círculo rojo","العائق داخل الدائرة الحمراء","Obstacle dans le cercle rouge","লাল বৃত্তে বাধা আছে","Rintangan dalam lingkaran merah","سرخ دائرے میں رکاوٹ ہے"}},
+ {"powersCount",new[]{"Flechas especiais  {0}/6","Special arrows  {0}/6","特殊箭头  {0}/6","विशेष तीर  {0}/6","Flechas especiales  {0}/6","الأسهم الخاصة  {0}/6","Flèches spéciales  {0}/6","বিশেষ তীর  {0}/6","Panah spesial  {0}/6","خاص تیر  {0}/6"}},
+ {"newSkill",new[]{"Nova flecha","New arrow","新箭头","नया तीर","Nueva flecha","سهم جديد","Nouvelle flèche","নতুন তীর","Panah baru","نیا تیر"}},
+ {"understood",new[]{"Entendi","Got it","知道了","समझ गया","Entendido","فهمت","Compris","বুঝেছি","Mengerti","سمجھ گیا"}},
+ {"name1",new[]{"Laranja","Orange","橙色","नारंगी","Naranja","برتقالي","Orange","কমলা","Oranye","نارنجی"}},
+ {"name2",new[]{"Azul","Blue","蓝色","नीला","Azul","أزرق","Bleue","নীল","Biru","نیلا"}},
+ {"name3",new[]{"Verde","Green","绿色","हरा","Verde","أخضر","Verte","সবুজ","Hijau","سبز"}},
+ {"name4",new[]{"Roxa","Purple","紫色","बैंगनी","Morada","بنفسجي","Violette","বেগুনি","Ungu","جامنی"}},
+ {"name5",new[]{"Dourada","Gold","金色","सुनहरा","Dorada","ذهبي","Dorée","সোনালি","Emas","سنہری"}},
+ {"name6",new[]{"Prateada","Silver","银色","चाँदी का","Plateada","فضي","Argentée","রুপালি","Perak","چاندی کا"}},
+ {"skill1",new[]{"Remove de 5 a 8 brancas próximas","Clear 5–8 nearby whites","清除附近5至8支白箭","पास के 5–8 सफेद तीर हटाएँ","Elimina de 5 a 8 blancas cercanas","تزيل من ٥ إلى ٨ أسهم بيضاء قريبة","Retire 5 à 8 blanches proches","কাছের ৫–৮টি সাদা তীর সরান","Hapus 5–8 panah putih terdekat","قریب کے ۵ تا ۸ سفید تیر ہٹائیں"}},
+ {"skill2",new[]{"Recupera 2 jogadas","Gain 2 moves","增加2步","2 चालें पाएं","Recupera 2 jugadas","تضيف حركتين","Ajoute 2 coups","২টি চাল পান","Tambah 2 langkah","۲ چالیں پائیں"}},
+ {"skill3",new[]{"Recupera 1 vida • máximo 6","Gain 1 life • max 6","恢复1条生命，最多6条","1 जीवन पाएं • अधिकतम 6","Recupera 1 vida • máximo 6","تضيف حياة واحدة بحد أقصى ٦","Rend 1 vie • maximum 6","১টি জীবন পান • সর্বোচ্চ ৬","Tambah 1 nyawa • maks 6","۱ جان پائیں • زیادہ سے زیادہ ۶"}},
+ {"skill4",new[]{"Remove até 3 brancas na trajetória","Clear up to 3 whites in line","清除前方最多3支白箭","रास्ते में 3 तक सफेद तीर हटाएँ","Elimina hasta 3 blancas en línea","تزيل حتى ٣ أسهم بيضاء في المسار","Retire jusqu’à 3 blanches en ligne","পথের সর্বোচ্চ ৩টি সাদা তীর সরান","Hapus hingga 3 panah putih sebaris","راستے سے ۳ تک سفید تیر ہٹائیں"}},
+ {"skill5",new[]{"Dobra a próxima especial","Double the next power","下次技能效果翻倍","अगली शक्ति दोगुनी","Duplica el próximo poder","تضاعف القوة التالية","Double le prochain pouvoir","পরের শক্তি দ্বিগুণ","Gandakan kekuatan berikutnya","اگلی طاقت دگنی"}},
+ {"skill6",new[]{"Atravessa 1 obstáculo","Pass through 1 obstacle","穿过1个障碍","1 बाधा पार करें","Atraviesa 1 obstáculo","تخترق عائقًا واحدًا","Traverse 1 obstacle","১টি বাধা পেরোন","Tembus 1 rintangan","۱ رکاوٹ پار کریں"}},
  {"help",new[]{"Clique para liberar • Segure para ver a rota","Click to release • Hold to see the path","点击释放，按住查看路径","क्लिक करके छोड़ें • रास्ते के लिए दबाए रखें","Clic para soltar • Mantén para ver la ruta","انقر للإطلاق • اضغط مطولًا لرؤية المسار","Clic pour libérer • Maintenir pour voir le trajet","ছাড়তে ক্লিক করুন • পথ দেখতে চেপে ধরুন","Klik untuk melepas • Tahan untuk melihat jalur","چھوڑنے کے لیے کلک کریں • راستے کے لیے دبائے رکھیں"}},
  {"checkpoint",new[]{"Checkpoint de 50%","50% checkpoint","半程存档点","50% चेकपॉइंट","Punto de control del 50 %","نقطة حفظ المنتصف","Point de reprise à 50 %","৫০% চেকপয়েন্ট","Titik simpan 50%","50% چیک پوائنٹ"}},
  {"livesOnly",new[]{"Ao perder as vidas","When lives run out","生命用完时可用","जीवन खत्म होने पर","Al agotar las vidas","عند نفاد الأرواح","Si vous perdez vos vies","জীবন শেষ হলে","Saat nyawa habis","جانیں ختم ہونے پر"}},

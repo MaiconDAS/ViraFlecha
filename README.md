@@ -1,6 +1,6 @@
 ﻿# ViraFlecha
 
-**2.000 fases de campanha e 4.500 mapas livres para Windows.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar as laranjas. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
+**2.000 fases de campanha e 4.500 mapas livres para Windows.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
 
 [Baixar para Windows](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) · [Versões](https://github.com/MaiconDAS/ViraFlecha/releases) · [Relatar um problema](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
 
@@ -34,7 +34,32 @@ A tela de conclusão mostra tempo, erros, jogadas e maior combo. Vencer sem erro
 
 Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. As vitórias contam a partir desta versão. Ao importar progresso antigo, o jogo mantém o número da fase até o limite de 2.000.
 
+## Mapa e perfil
+
+No **Mapa**, use a roda do mouse ou os controles de capítulo para escolher uma fase. Repetições têm um espaço de salvamento próprio e preservam a campanha principal. O jogo não inventa tempos ou estrelas para vitórias de versões anteriores. Clique no placar de estrelas para ver as recompensas.
+
+O **Perfil** registra o tempo ativo, a média por vitória, a precisão, as jogadas certas por minuto, a melhor sequência, as remoções, os chefões e o aproveitamento das laranjas. A previsão usa o ritmo nas vitórias da campanha e a quantidade de setas restantes. Compare os últimos sete dias com os sete anteriores.
+
+[Mapa de demonstração](docs/mapa.png) · [Perfil de demonstração](docs/perfil.png)
+
+## Flechas especiais
+
+Ao começar uma fase de estreia, clique em **Entendi** ou pressione Enter ou Espaço. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
+
+| Fase | Flecha | Efeito |
+| --- | --- | --- |
+| 1 | Laranja | Retira as 5 a 8 brancas mais próximas, conforme a densidade local. |
+| 51 | Azul | Devolve duas jogadas. |
+| 201 | Verde | Recupera uma vida até o limite de seis. |
+| 501 | Roxa | Limpa a trajetória se houver até três obstáculos e todos forem brancos. |
+| 901 | Dourada | Dobra o próximo poder usado com sucesso. Jogadas comuns preservam a carga. |
+| 1.401 | Prateada | Atravessa uma seta sem removê-la, mesmo que cruze vários segmentos dela. |
+
+![Apresentação da flecha roxa](docs/roxa.png)
+
 ## Modo livre
+
+Novas partidas usam somente as flechas já liberadas pela progressão da campanha. Uma partida salva mantém o conjunto original até o fim da tentativa.
 
 Escolha uma dificuldade para sortear um dos 1.500 mapas dela. Não há sequência ou aumento progressivo. **Sortear outro** mantém a dificuldade e evita repetir o último mapa daquela categoria na sessão. Uma nova tentativa após derrota mantém o tabuleiro. As vitórias entram no histórico local sem alterar a fase da campanha.
 
@@ -55,7 +80,7 @@ Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de e
 - **Brancas** seguem a direção da ponta. Uma saída livre pode abrir outras rotas.
 - **Vermelhas** já custaram uma vida. Elas saem automaticamente assim que todos os obstáculos à frente desaparecem. Repetir a colisão na mesma seta não custa outra vida.
 - **Laranjas** removem de cinco a oito brancas pela distância entre as pontas, mesmo bloqueadas. Se restarem menos de cinco, levam todas as brancas. Passe o mouse sobre uma laranja livre para ver os alvos atuais.
-- **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. Ao sair ou fechar o jogo, a próxima entrada na fase restaura o checkpoint com seis vidas e as jogadas disponíveis naquele ponto. Cada dificuldade do Modo livre guarda um mapa. Sortear outro só substitui esse registro ao atingir 50% no novo mapa. Se as jogadas acabarem com setas restantes, o mapa recomeça do zero. Limpar a última seta na última jogada garante a vitória.
+- **Seis vidas por tentativa.** Ao atingir metade das retiradas, o jogo registra um checkpoint. Se as vidas acabarem, você pode voltar a esse ponto com seis vidas ou recomeçar. Ao voltar, escolha continuar, restaurar o checkpoint disponível ou recomeçar. Cada dificuldade guarda uma tentativa. Se as jogadas acabarem com setas restantes, o mapa recomeça do zero. Limpar a última seta na última jogada garante a vitória.
 
 Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fase desbloqueada fica salva. Depois da fase 2.000, a campanha volta à primeira.
 
@@ -76,7 +101,7 @@ O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próp
 | Fluxo-campanha100.txt | Número da fase desbloqueada |
 | Fluxo-campanha100.txt.viraflecha | Tema, histórico de vitórias, maior combo, volume, silêncio e grade |
 
-Antes dos 50%, sair descarta a tentativa. Para migrar o progresso, feche o jogo e copie os dois arquivos e os checkpoints .half2.0 a .half2.3 existentes ao lado deles para o perfil de destino. Compartilhar só o executável não transfere seu histórico.
+O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. Para migrar, feche o jogo e copie todos os arquivos que começam com `Fluxo-campanha100.txt`. Compartilhar só o executável não transfere seu histórico.
 
 ## Compilação e testes
 
@@ -96,7 +121,11 @@ A primeira chamada gera **dist/ViraFlecha.exe**. A segunda também percorre uma 
 | tests | Validação de rotas e dados de referência |
 | docs | Capturas e [relatório por fase](docs/validacao.csv) |
 
-A verificação da campanha executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
+O teste de poderes percorre uma solução por saída nas 29.000 combinações de tabuleiro e conjunto de flechas. Os testes de salvamento usam perfis temporários.
+
+O analisador em [tests/Analyze.cs](tests/Analyze.cs) gera [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência é o conjunto inicial de poderes. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
+
+A verificação da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
 
 ## Licença e créditos
 
