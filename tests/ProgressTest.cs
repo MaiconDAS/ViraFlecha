@@ -11,9 +11,10 @@ partial class Fluxo {
   int id=mode==0?index+1:1+(index-2000)%1500;
   var b=new Board(id,mode);
   var exits=b.a.Where(q=>b.Block(q)==0).ToArray();
-  for(int tier=mode==0?Board.Tier(id):1;tier<=(mode==0?Board.Tier(id):6);tier++){
+  for(int tier=mode==0?Board.Tier(id):0;tier<=(mode==0?Board.Tier(id):6);tier++){
    b.Equip(tier);
-   Require(b.a.Count(q=>q.power>0)==tier-1&&b.a.All(q=>q.power<=tier),"poderes "+index);
+   Require(tier==0?b.a.All(Board.White)&&b.goal==0:b.a.Any(q=>q.special),"laranjas "+index);
+   Require(b.a.Count(q=>q.power>0)==Math.Max(0,tier-1)&&b.a.All(q=>q.power==0||Board.Order.Take(tier).Contains(q.power)),"poderes "+index);
    Require(b.a.Count(q=>b.Hit(q,false)==0)==exits.Length,"saídas");
    foreach(var first in exits){
     first.gone=true;
@@ -23,7 +24,8 @@ partial class Fluxo {
      Require(left-->0&&b.Hit(q,boost)==0,"rota equipada "+index);
      if(q.special||q.power!=0){
       foreach(var t in b.Extras(q,boost))t.gone=true;
-      if(q.power==2)left+=boost?4:2;
+      if(q.power==4)foreach(var w in b.a.Where(Board.White).Take(boost?6:3))w.gone=true;
+
       boost=q.power==5;
      }
      q.gone=true;
@@ -34,17 +36,28 @@ partial class Fluxo {
  }
  internal static void CheckSkills(string file){
   using(var c=new Fluxo(file)){
+   c.menu=false;
+   for(int id=1;id<10;id++){
+    c.level=c.frontier=id;c.Init(false);
+    Require(c.lesson==0&&c.board.a.All(Board.White)&&c.budget==c.board.a.Count,"capítulo inicial");
+   }
+   c.mode=1;c.map=45;c.Init(false);Require(c.board.tier==0,"livre inicial");c.mode=0;
    for(int i=0;i<6;i++){
     int id=Board.Unlock[i];c.frontier=c.level=id;c.menu=false;c.Init(false);
-    Require(c.lesson==i+1&&c.board.tier==i+1&&Board.Tier(id-1)==i,"estreia");
+    Require(c.Boss&&c.lesson==new[]{1,3,2,4,6,5}[i]&&c.board.tier==i+1&&Board.Tier(id-1)==i,"estreia");
     c.Play(c.board.a[0]);c.TickTime();Require(c.moves==0&&c.active==0,"pausa");
-    c.DismissLesson();c.mode=1;c.map=12;c.Init(false);
+    c.DismissLesson();Require(c.Intro&&c.lesson==0,"intro do chefe");c.mode=1;c.map=12;c.Init(false);
     Require(c.board.tier==i+1&&c.lesson==0,"modo livre");c.mode=0;
    }
    var group=new System.Collections.Generic.List<Arrow>();
    c.Activate(new Arrow{power=5},group);c.Activate(new Arrow(),group);
    Require(c.charged,"dourada");c.Activate(new Arrow{power=2},group);
-   Require(!c.charged&&c.credits==4,"azul");
+   Require(!c.charged&&c.shield==2,"azul");
+   foreach(var collision in c.board.a.Where(q=>c.board.Hit(q,false)>0).Take(2)){
+    c.Play(collision);Require(!collision.red&&c.lives==6,"escudo duplo");
+   }
+   Require(c.shield==0,"consumo");c.Activate(new Arrow{power=2},group);
+   Require(c.shield==1,"escudo");
    c.lives=5;c.Activate(new Arrow{power=3},group);Require(c.lives==6,"verde");
    var b=c.board;
    var source=b.a.First(q=>q.power==6);
@@ -56,12 +69,39 @@ partial class Fluxo {
    targets[0].gone=false;Require(b.Hit(source,false)==0,"prateada");
    targets[1].gone=false;Require(b.Hit(source,false)>0&&b.Hit(source,true)==0,"travessia dupla");
    source.power=4;foreach(var q in targets){q.special=false;q.power=0;}
-   Require(b.Extras(source,false).Count==2,"roxa");
+   Require(b.Hit(source,true)>0&&b.Extras(source,false).Count==0,"roxa bloqueada");
+   c.mode=1;c.map=12;c.Init(false);
+   var purple=c.board.a.First(q=>q.power==4);
+   c.Play(purple);Require(c.picks==0&&c.lives==5&&purple.red,"colisão roxa");
+   c.Init(false);purple=c.board.a.First(q=>q.power==4);
+   foreach(var q in c.board.a.TakeWhile(q=>q!=purple)){q.gone=true;c.removed++;}
+   c.charged=true;c.Play(purple);
+   Require(c.picks==6&&!c.charged&&purple.gone,"roxa dupla");
+   var blocked=c.board.a.First(q=>Board.White(q)&&c.board.Block(q)>0);
+   c.Play(blocked);Require(c.picks==5&&blocked.gone&&c.lives==6&&c.moves==1,"escolha livre");
+   c.ReturnToMenu();c.FlushFiles();
+  }
+  using(var c=new Fluxo(file)){
+   c.RequestStage(1,12,0);c.Launch(0);Require(c.picks==5,"retomar escolhas");
+   var other=c.board.a.FirstOrDefault(q=>!q.gone&&!Board.White(q));
+   if(other!=null){c.Play(other);Require(!other.gone&&c.picks==5,"ignorar especial");}
+   while(c.picks>0)c.Play(c.board.a.First(Board.White));
+   Require(c.moves==1&&c.lives==6,"seleção sem custo");
+   c.Init(false);c.board.Equip(6);
+   var purple=c.board.a.First(q=>q.power==4);
+   foreach(var q in c.board.a)q.gone=true;
+   purple.gone=false;
+   foreach(var q in c.board.a.SkipWhile(q=>q!=purple).Where(q=>q.power==0&&!q.special).Take(2))q.gone=false;
+   c.removed=c.board.a.Count-3;c.moves=c.board.a.Count-c.board.goal-1;
+   c.Play(purple);Require(!c.exhausted&&c.picks==2,"última jogada");
+   c.Play(c.board.a.First(Board.White));c.Play(c.board.a.First(Board.White));
+   Require(c.won,"vitória com duas brancas");
   }
   System.Threading.Tasks.Parallel.For(0,6500,new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=6},Routes);
-  Console.WriteLine("29.000 combinações de fases e desbloqueios verificadas por todas as saídas.");
+  Console.WriteLine("33.500 combinações de fases e desbloqueios verificadas por todas as saídas.");
  }
  void FinishRoute(){
+  if(lesson!=0)DismissLesson();
   introEnd=-1;
   foreach(var q in board.a)if(!q.gone)Play(q);
   Require(won,"rota");
@@ -76,7 +116,7 @@ partial class Fluxo {
    c.ClickControl(c.StartBox);
    var blocked=c.board.a.First(q=>c.board.Block(q)>0);
    red=c.board.a.IndexOf(blocked);c.Play(blocked);
-   c.charged=true;c.credits=2;c.zoom=2;c.px=97;c.py=-31;c.LayoutBoard();
+   c.shield=1;c.charged=true;c.credits=2;c.zoom=2;c.px=97;c.py=-31;c.LayoutBoard();
    c.PauseSave();c.FlushFiles();
    Require(c.stats.miss==1&&c.lives==5,"erro");
    Require(!c.failed,"gravação");
@@ -84,7 +124,7 @@ partial class Fluxo {
   using(var c=new Fluxo(file)){
    c.RequestStage(0,17,0);Require(c.screen==3,"diálogo");
    c.ClickControl(c.ResumeButton(0));
-   Require(c.charged&&c.credits==2&&c.board.a[red].red&&c.lives==5&&c.zoom==2&&Math.Abs(c.px-97)<.01&&Math.Abs(c.py+31)<.01,"retomada");
+   Require(c.shield==1&&c.charged&&c.credits==2&&c.board.a[red].red&&c.lives==5&&c.zoom==2&&Math.Abs(c.px-97)<.01&&Math.Abs(c.py+31)<.01,"retomada");
    while(c.checkpoint==null)c.Play(c.board.a.First(q=>!q.gone));
    count=c.removed;left=c.budget;
    c.Play(c.board.a.First(q=>!q.gone));c.ReturnToMenu();

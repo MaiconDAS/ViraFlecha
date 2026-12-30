@@ -19,9 +19,9 @@ partial class Fluxo {
  string BossTitle{get{return T("boss"+Tier);}}
  Color BossColor{get{return Tier==0?Danger:Tier==1?(light?Color.DarkViolet:Color.FromArgb(201,158,255)):Tier==3?mint:light?Color.FromArgb(161,88,0):Color.FromArgb(255,204,91);}}
  void BeginRound(){
- lesson=mode==0?Array.IndexOf(Board.Unlock,level)+1:0;
+ lesson=mode==0?Board.Lesson(level):0;
  reward=false;active=0;sampledAt=Now;born=Now;introEnd=born+(Boss?1.2:0);roundStart=introEnd;
- if(Boss){Sound(8);Wake(1.28);}
+ if(Boss&&lesson==0){Sound(8);Wake(1.28);}
  }
  void Crown(float x,float y,float r,Color color){
  using(var b=new SolidBrush(color)){
@@ -37,7 +37,7 @@ partial class Fluxo {
  Crown(left+286,y-77,11,Boss?BossColor:orange);
  Label(T("level",level),left,y-39,30,headline,false,true,Boss?160:300);
  if(Boss)Label(BossTitle,left+232,y-39,15,accent,true,true,138);
- Label(Dimensions(board.w,board.h)+"  •  "+T("summary",board.a.Count,board.a.Count(q=>q.special)),left,y-4,15,ink,false,true,310);
+ Label(Dimensions(board.w,board.h)+"  •  "+T("summary",board.a.Count,board.a.Count(q=>q.special||q.power!=0)),left,y-4,15,ink,false,true,310);
  Label(T("limit",budget),left,y+28,17,headline);
  Crown(left+9,y+63,9,orange);
  Label(T("defeated",bossWins),left+28,y+63,14,muted,false,true,277);
@@ -55,7 +55,7 @@ partial class Fluxo {
  Crown(x,y-86,(float)(23+5*a),tint);
  Label(T("chapter",Chapter),x,y-38,17,tint,true);
  Label(BossTitle,x,y+7,40,Color.FromArgb(alpha,headline),true,true,600);
- Label(T("level",level)+"   •   "+T("summary",board.a.Count,board.a.Count(q=>q.special)),x,y+60,16,Color.FromArgb(alpha,ink),true);
+ Label(T("level",level)+"   •   "+T("summary",board.a.Count,board.a.Count(q=>q.special||q.power!=0)),x,y+60,16,Color.FromArgb(alpha,ink),true);
  Box(x-107,y+94,(int)(214*t),3,tint,1);
  }
  void BossVictory(){
@@ -186,9 +186,10 @@ partial class Fluxo {
  {"name5",new[]{"Dourada","Gold","金色","सुनहरा","Dorada","ذهبي","Dorée","সোনালি","Emas","سنہری"}},
  {"name6",new[]{"Prateada","Silver","银色","चाँदी का","Plateada","فضي","Argentée","রুপালি","Perak","چاندی کا"}},
  {"skill1",new[]{"Remove de 5 a 8 brancas próximas","Clear 5–8 nearby whites","清除附近5至8支白箭","पास के 5–8 सफेद तीर हटाएँ","Elimina de 5 a 8 blancas cercanas","تزيل من ٥ إلى ٨ أسهم بيضاء قريبة","Retire 5 à 8 blanches proches","কাছের ৫–৮টি সাদা তীর সরান","Hapus 5–8 panah putih terdekat","قریب کے ۵ تا ۸ سفید تیر ہٹائیں"}},
- {"skill2",new[]{"Recupera 2 jogadas","Gain 2 moves","增加2步","2 चालें पाएं","Recupera 2 jugadas","تضيف حركتين","Ajoute 2 coups","২টি চাল পান","Tambah 2 langkah","۲ چالیں پائیں"}},
+ {"skill2",new[]{"Escudo • Protege um coração na próxima falha","Shield • Prevents one lost heart","护盾 • 抵消一次生命损失","कवच • एक बार जीवन खोने से बचाता है","Escudo • Evita perder un corazón","درع يحميك من خسارة قلب واحد","Bouclier • Évite la perte d’un cœur","ঢাল • একবার জীবন হারানো থেকে বাঁচায়","Perisai • Mencegah hilangnya satu nyawa","ڈھال • ایک بار جان ضائع ہونے سے بچاتی ہے"}},
  {"skill3",new[]{"Recupera 1 vida • máximo 6","Gain 1 life • max 6","恢复1条生命，最多6条","1 जीवन पाएं • अधिकतम 6","Recupera 1 vida • máximo 6","تضيف حياة واحدة بحد أقصى ٦","Rend 1 vie • maximum 6","১টি জীবন পান • সর্বোচ্চ ৬","Tambah 1 nyawa • maks 6","۱ جان پائیں • زیادہ سے زیادہ ۶"}},
- {"skill4",new[]{"Remove até 3 brancas na trajetória","Clear up to 3 whites in line","清除前方最多3支白箭","रास्ते में 3 तक सफेद तीर हटाएँ","Elimina hasta 3 blancas en línea","تزيل حتى ٣ أسهم بيضاء في المسار","Retire jusqu’à 3 blanches en ligne","পথের সর্বোচ্চ ৩টি সাদা তীর সরান","Hapus hingga 3 panah putih sebaris","راستے سے ۳ تک سفید تیر ہٹائیں"}},
+ {"skill4",new[]{"Com a rota livre, escolha até 3 brancas, mesmo bloqueadas","Clear the path, then pick up to 3 whites, even blocked ones","路径畅通后可选择最多3支白箭，包括被挡住的","रास्ता खुलने पर 3 सफेद तीर चुनें, रुके हुए भी","Con la ruta libre, elige hasta 3 blancas, incluso bloqueadas","عند خلو المسار اختر حتى ٣ أسهم بيضاء ولو كانت محجوبة","Voie libre, choisissez jusqu’à 3 blanches, même bloquées","পথ খালি হলে ৩টি পর্যন্ত সাদা তীর বাছুন, আটকে থাকলেও","Saat jalur bebas, pilih hingga 3 panah putih, meski terhalang","راستہ صاف ہو تو ۳ تک سفید تیر چنیں، رکے ہوئے بھی"}},
+ {"chooseWhite",new[]{"Escolha uma branca • Restam {0}","Pick a white arrow • {0} left","请选择白箭 • 剩余 {0}","सफेद तीर चुनें • शेष {0}","Elige una blanca • Quedan {0}","اختر سهمًا أبيض • المتبقي {0}","Choisissez une blanche • Reste {0}","সাদা তীর বাছুন • বাকি {0}","Pilih panah putih • Sisa {0}","سفید تیر چنیں • باقی {0}"}},
  {"skill5",new[]{"Dobra a próxima especial","Double the next power","下次技能效果翻倍","अगली शक्ति दोगुनी","Duplica el próximo poder","تضاعف القوة التالية","Double le prochain pouvoir","পরের শক্তি দ্বিগুণ","Gandakan kekuatan berikutnya","اگلی طاقت دگنی"}},
  {"skill6",new[]{"Atravessa 1 obstáculo","Pass through 1 obstacle","穿过1个障碍","1 बाधा पार करें","Atraviesa 1 obstáculo","تخترق عائقًا واحدًا","Traverse 1 obstacle","১টি বাধা পেরোন","Tembus 1 rintangan","۱ رکاوٹ پار کریں"}},
  {"help",new[]{"Clique para liberar • Segure para ver a rota","Click to release • Hold to see the path","点击释放，按住查看路径","क्लिक करके छोड़ें • रास्ते के लिए दबाए रखें","Clic para soltar • Mantén para ver la ruta","انقر للإطلاق • اضغط مطولًا لرؤية المسار","Clic pour libérer • Maintenir pour voir le trajet","ছাড়তে ক্লিক করুন • পথ দেখতে চেপে ধরুন","Klik untuk melepas • Tahan untuk melihat jalur","چھوڑنے کے لیے کلک کریں • راستے کے لیے دبائے رکھیں"}},

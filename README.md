@@ -44,20 +44,20 @@ O **Perfil** registra o tempo ativo, a média por vitória, a precisão, as joga
 
 ## Laboratório no navegador
 
-Abra [laboratorio.html](docs/laboratorio.html) no navegador após baixar o arquivo. O tabuleiro de treino funciona offline, com todos os poderes disponíveis e sem acesso ao progresso do Windows. Ative **Obstáculos duplos** para testar a dourada com a roxa ou a prateada.
+Abra [laboratorio.html](docs/laboratorio.html) no navegador após baixar o arquivo. O tabuleiro de treino funciona offline, com todos os poderes disponíveis e sem acesso ao progresso do Windows. Combine a dourada com a roxa para escolher seis brancas. Ative **Obstáculos duplos** para testar uma roxa bloqueada e a travessia dupla da prateada.
 
 ## Flechas especiais
 
-Ao começar uma fase de estreia, clique em **Entendi** ou pressione Enter ou Espaço. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
+As fases 1 a 9 começam apenas com brancas. Cada poder estreia em um chefão e permanece disponível nas fases seguintes. Ao começar uma fase de estreia, clique em **Entendi** ou pressione Enter ou Espaço. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
 
 | Fase | Flecha | Efeito |
 | --- | --- | --- |
-| 1 | Laranja | Retira as 5 a 8 brancas mais próximas, conforme a densidade local. |
-| 51 | Azul | Devolve duas jogadas. |
-| 201 | Verde | Recupera uma vida até o limite de seis. |
-| 501 | Roxa | Limpa a trajetória se houver até três obstáculos e todos forem brancos. |
-| 901 | Dourada | Dobra o próximo poder usado com sucesso. Jogadas comuns preservam a carga. |
-| 1.401 | Prateada | Atravessa uma seta sem removê-la, mesmo que cruze vários segmentos dela. |
+| 10 | Laranja | Retira as 5 a 8 brancas mais próximas, conforme a densidade local. |
+| 20 | Verde | Recupera uma vida até o limite de seis. |
+| 50 | Azul | Dá um escudo junto aos corações. Absorve uma falha sem perder vida nem deixar a flecha vermelha. Com a dourada, absorve duas. |
+| 500 | Roxa | Precisa de saída livre. Escolha até três brancas destacadas, mesmo bloqueadas, sem gastar vidas nem jogadas. Com a dourada, escolha até seis. |
+| 900 | Prateada | Atravessa uma seta sem removê-la, mesmo que cruze vários segmentos dela. |
+| 1.400 | Dourada | Dobra o próximo poder usado com sucesso. Jogadas comuns preservam a carga. |
 
 ![Apresentação da flecha roxa](docs/roxa.png)
 
@@ -107,6 +107,10 @@ O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próp
 
 O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. Para migrar, feche o jogo e copie todos os arquivos que começam com `Fluxo-campanha100.txt`. Compartilhar só o executável não transfere seu histórico.
 
+## Estudo da campanha
+
+Consulte a [análise das proporções de poderes](docs/equilibrio.md) e a [tabela dos 200 capítulos](docs/capitulos.csv). A distribuição proposta é experimental.
+
 ## Compilação e testes
 
 Em Windows x64 com o compilador do .NET Framework instalado, abra o PowerShell na raiz do projeto.
@@ -125,9 +129,9 @@ A primeira chamada gera **dist/ViraFlecha.exe**. A segunda também percorre uma 
 | tests | Validação de rotas e dados de referência |
 | docs | Capturas e [relatório por fase](docs/validacao.csv) |
 
-O teste de poderes percorre uma solução por saída nas 29.000 combinações de tabuleiro e conjunto de flechas. Os testes de salvamento usam perfis temporários.
+O teste de poderes percorre uma solução por saída nas 33.500 combinações de tabuleiro e conjunto de flechas. Os testes de salvamento usam perfis temporários.
 
-O analisador em [tests/Analyze.cs](tests/Analyze.cs) gera [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência é o conjunto inicial de poderes. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
+O analisador em [tests/Analyze.cs](tests/Analyze.cs) gera [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência usa apenas a laranja. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
 
 A verificação da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
 

@@ -12,7 +12,7 @@ partial class Fluxo {
  bool replay,backgrounded;
  double sampledAt,active;
  sealed class Snapshot {
-  public bool charged;public int tier,credits;
+  public bool charged;public int shield,picks,tier,credits;
   public int id,moves,lives,errors,combo;
   public double elapsed;
   public float zoom,x,y;
@@ -64,26 +64,35 @@ partial class Fluxo {
   LoadBook();LoadStats();
   for(int i=0;i<5;i++){
    ReadData(FullPath(i),r=>{
-    if(r.ReadInt32()!=3||r.ReadInt32()!=i)throw new InvalidDataException();
+    int version=r.ReadInt32();if((version!=3&&version!=4)||r.ReadInt32()!=i)throw new InvalidDataException();
     var v=new Snapshot{id=r.ReadInt32(),moves=r.ReadInt32(),lives=r.ReadInt32(),errors=r.ReadInt32(),combo=r.ReadInt32(),elapsed=r.ReadDouble(),zoom=r.ReadSingle(),x=r.ReadSingle(),y=r.ReadSingle(),credits=r.ReadInt32(),charged=r.ReadBoolean(),tier=r.ReadByte()};
     if(v.id<1||v.id>(i==0||i==4?Total:1500)||i==0&&v.id!=frontier||i==4&&v.id>highest)return;
-    var b=new Board(v.id,i==4?0:i);v.cells=r.ReadBytes(b.a.Count);
+    if(version==4){v.picks=r.ReadByte();v.shield=r.ReadByte();if(v.shield>2)throw new InvalidDataException();}
+    if(v.tier>6)throw new InvalidDataException();
+    if(version==3){
+     v.tier=Board.Tier(i==0||i==4?v.id:Math.Max(frontier,highest+1));
+     if(v.tier<6)v.charged=false;
+    }
+    var b=new Board(v.id,i==4?0:i);b.Equip(v.tier);v.cells=r.ReadBytes(b.a.Count);
     int n=v.cells.Count(k=>k==1);
-    if(v.cells.Length!=b.a.Count||v.cells.Any(k=>k>2)||n==b.a.Count||v.moves<0||v.moves>n||v.tier<1||v.tier>6||v.credits<0||v.credits>4||v.moves>=b.a.Count-b.goal+v.credits||
+    if(v.cells.Length!=b.a.Count||v.cells.Any(k=>k>2)||n==b.a.Count||v.moves<0||v.moves>n||v.credits<0||v.credits>4||v.picks>6||v.moves>b.a.Count-b.goal+v.credits||(v.picks==0&&v.moves==b.a.Count-b.goal+v.credits)||
        v.lives<1||v.lives>6||v.errors<0||v.combo<0||v.combo>b.a.Count||
        !(v.elapsed>=0&&v.elapsed<1e9&&v.zoom>=.5&&v.zoom<=5&&Math.Abs(v.x)<1e5&&Math.Abs(v.y)<1e5))throw new InvalidDataException();
+    if(v.picks>0){
+     if(!b.a.Where((q,k)=>q.power==4&&v.cells[k]==1).Any()||b.a.Where((q,k)=>Board.White(q)&&v.cells[k]==0).Count()<v.picks)throw new InvalidDataException();
+    }
     snapshots[i]=v;
    });
   }
  }
  void PersistRun(){
   if(menu||modal||board==null||Intro)return;
-  var v=new Snapshot{tier=board.tier,credits=credits,charged=charged,id=StageId,moves=moves,lives=lives,errors=errors,combo=roundBest,elapsed=active,zoom=zoom,x=px/s,y=py/s,
+  var v=new Snapshot{shield=shield,picks=picks,tier=board.tier,credits=credits,charged=charged,id=StageId,moves=moves,lives=lives,errors=errors,combo=roundBest,elapsed=active,zoom=zoom,x=px/s,y=py/s,
    cells=board.a.Select(a=>(byte)(a.gone?1:a.red?2:0)).ToArray()};
   snapshots[Slot]=v;
   QueueFile(FullPath(Slot),Encode(w=>{
-   w.Write(3);w.Write(Slot);w.Write(v.id);w.Write(v.moves);w.Write(v.lives);w.Write(v.errors);w.Write(v.combo);
-   w.Write(v.elapsed);w.Write(v.zoom);w.Write(v.x);w.Write(v.y);w.Write(v.credits);w.Write(v.charged);w.Write((byte)v.tier);w.Write(v.cells);
+   w.Write(4);w.Write(Slot);w.Write(v.id);w.Write(v.moves);w.Write(v.lives);w.Write(v.errors);w.Write(v.combo);
+   w.Write(v.elapsed);w.Write(v.zoom);w.Write(v.x);w.Write(v.y);w.Write(v.credits);w.Write(v.charged);w.Write((byte)v.tier);w.Write((byte)v.picks);w.Write((byte)v.shield);w.Write(v.cells);
   }));
  }
  void ClearRun(){
@@ -98,7 +107,7 @@ partial class Fluxo {
   }
   savedRed=v.cells.Contains((byte)2);removed=v.cells.Count(k=>k==1);
   for(int i=0;i<board.a.Count;i++){var a=board.a[i];a.red=v.cells[i]==2;a.gone=v.cells[i]==1;a.start=-100;a.hit=0;a.absorbed=false;}
-  board.Equip(v.tier);credits=v.credits;charged=v.charged;lives=v.lives;moves=v.moves;errors=v.errors;roundBest=v.combo;
+  board.Equip(v.tier);shield=v.shield;picks=v.picks;credits=v.credits;charged=v.charged;lives=v.lives;moves=v.moves;errors=v.errors;roundBest=v.combo;
   active=v.elapsed;sampledAt=Now;roundStart=Now-active;
   zoom=v.zoom;LayoutBoard();px=v.x*s;py=v.y*s;LayoutBoard();
  }
@@ -170,10 +179,10 @@ partial class Fluxo {
   sampledAt=now;
  }
  int roundPowers,roundBonus;
- void Track(int removedBefore,bool valid){
+ void Track(int removedBefore,bool valid,bool picking){
   foreach(var t in new[]{stats,Today}){
-   if(valid){t.hits++;t.streak++;t.peak=Math.Max(t.peak,t.streak);}
-   else{t.miss++;t.streak=0;}
+   if(!picking){if(valid){t.hits++;t.streak++;t.peak=Math.Max(t.peak,t.streak);}
+   else{t.miss++;t.streak=0;}}
    t.arrows+=removed-removedBefore;t.powers+=roundPowers;t.bonus+=roundBonus;
    if(won){
     t.clears++;t.winTime+=active;

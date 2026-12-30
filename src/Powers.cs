@@ -6,45 +6,77 @@ using System.Drawing;
 using System.Collections.Generic;
 
 partial class Board {
- public static readonly int[] Unlock={1,51,201,501,901,1401};
+ public static readonly int[] Unlock={10,20,50,500,900,1400};
+ public static readonly int[] Order={1,3,2,4,6,5};
+ public static int Lesson(int level){
+  int index=Array.IndexOf(Unlock,level);
+  return index<0?0:Order[index];
+ }
  public static int Tier(int level){return Unlock.Count(n=>n<=level);}
+ // Mapas livres que precisavam da jogada extra da antiga azul nas rotas verificadas.
+ public static int Discount(int mode,int id,int powers){return mode==3&&powers==3&&(id==412||id==514||id==875||id==967||id==1365)?1:0;}
+ int mapId,mapMode;
+ int baseGoal;
  public int tier;
  public void Equip(int last){
   tier=last;
-  foreach(var q in a)q.power=0;
+  goal=last==0?0:baseGoal-Discount(mapMode,mapId,last);
+  foreach(var q in a){q.power=0;q.special=last>0&&q.orangeSlot;}
   // Distribuição estável, sem alterar as saídas iniciais ou os IDs dos mapas.
-  for(int p=2;p<=last;p++){
+  for(int p=2;p<=6;p++){
+   if(Array.IndexOf(Order,p)>=last)continue;
    int middle=a.Count*(p==5?27:p==2?68:p==3?45:53)/100;
    for(int offset=0;offset<a.Count;offset++){
     int i=middle+(offset%2==0?offset/2:-(offset+1)/2);
     if(i<0||i>=a.Count)continue;
     var q=a[i];if(q.special||q.power!=0||Block(q)==0)continue;
     q.power=p;
-    if(Hit(q,false)>0)break;
+    // Preserve o posicionamento dos mapas salvos antes da seleção manual.
+    if(p==4?LegacyPlacement(q):Hit(q,false)>0)break;
     q.power=0;
    }
   }
  }
- public int Hit(Arrow q,bool boost,List<Arrow> line=null){
-  if(q.power!=4&&q.power!=6)return Block(q);
+ bool LegacyPlacement(Arrow q){
   var seen=new HashSet<Arrow>();
-  int limit=(q.power==4?3:1)*(boost?2:1),distance=1;
+  for(int j=Step(q.p[0],q.d);j>=0;j=Step(j,q.d)){
+   Arrow t=grid[j];
+   if(t.special||t.power!=0||seen.Add(t)&&seen.Count>3)return true;
+  }
+  return false;
+ }
+ public static bool White(Arrow q){return !q.gone&&!q.red&&!q.special&&q.power==0;}
+ public int Hit(Arrow q,bool boost){
+  if(q.power!=6)return Block(q);
+  var seen=new HashSet<Arrow>();int distance=1;
   for(int j=Step(q.p[0],q.d);j>=0;j=Step(j,q.d),distance++){
-   Arrow t=grid[j];if(t.gone||!seen.Add(t))continue;
-   if(seen.Count>limit||q.power==4&&(t.special||t.power!=0||t.red))return distance;
-   if(line!=null&&q.power==4)line.Add(t);
+   Arrow t=grid[j];
+   if(!t.gone&&seen.Add(t)&&seen.Count>(boost?2:1))return distance;
   }
   return 0;
  }
  public List<Arrow> Extras(Arrow q,bool boost){
   var result=new List<Arrow>();
   if(q.special)result.AddRange(Targets(q,boost));
-  if(q.power==4&&Hit(q,boost,result)!=0)result.Clear();
   return result;
  }
 }
 partial class Fluxo {
- int credits;
+ int picks,credits,shield;
+ double shieldFlash=-10;
+ Color Ice{get{return light?Color.FromArgb(0,104,190):Color.FromArgb(92,201,255);}}
+ void DrawShield(double now){
+  if(shield==0&&now-shieldFlash>.35)return;
+  int x=W/2+109,y=39;
+  if(now-shieldFlash<.35){
+   float k=(float)((now-shieldFlash)/.35),r=14+10*k;
+   using(var pen=new Pen(Color.FromArgb((int)(180*(1-k)),Ice),2))g.DrawEllipse(pen,x-r,y-r,2*r,2*r);
+  }
+  if(shield==0)return;
+  using(var brush=new SolidBrush(Ice))g.FillPolygon(brush,new[]{new Point(x,y-13),new Point(x+11,y-9),new Point(x+10,y+3),new Point(x+7,y+8),new Point(x,y+13),new Point(x-7,y+8),new Point(x-10,y+3),new Point(x-11,y-9)});
+  Label(shield.ToString(),x,y-1,13,paper,true);
+ }
+ Color Violet{get{return light?Color.FromArgb(117,44,183):Color.FromArgb(209,155,255);}}
  bool charged;
  Color PowerColor(Arrow q){
   switch(q.power){
@@ -61,7 +93,8 @@ partial class Fluxo {
   int factor=charged?2:1;
   group.AddRange(board.Extras(q,charged));
   if(q.special){roundPowers+=factor;roundBonus+=group.Count-1;}
-  if(q.power==2)credits+=2*factor;
+  if(q.power==4)picks=3*factor;
+  if(q.power==2){shield=factor;shieldFlash=Now;}
   if(q.power==3)lives=Math.Min(6,lives+factor);
   charged=q.power==5;
  }
@@ -69,7 +102,8 @@ partial class Fluxo {
  int lesson;
  Rectangle LessonButton{get{return R(-140,76,280,48);}}
  void DismissLesson(){
-  lesson=0;sampledAt=born=roundStart=Now;Cursor=Cursors.Default;Sound(3);Wake(.52);
+  lesson=0;sampledAt=born=Now;Cursor=Cursors.Default;
+  introEnd=roundStart=born+(Boss?1.2:0);Sound(Boss?8:3);Wake(Boss?1.28:.52);
  }
  void DrawLesson(){
   int x=W/2,y=H/2;

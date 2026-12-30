@@ -4,11 +4,12 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0,#182942,transparent 65%),#0a1120;color:#eef4ff;font:16px "Segoe UI",sans-serif}main{width:min(1240px,94%);margin:auto;padding:3vh 0}header,.bar,section,button,.row,footer{display:flex;align-items:center;gap:14px}header,.bar,footer{justify-content:space-between}strong{font-size:23px;letter-spacing:-.7px}small,.tag{font-size:11px;color:#9fafca;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}.tag{color:#60efce;border-left:1px solid #36445a;padding:5px 16px}button{font-family:inherit;font-size:15px;font-weight:600;color:inherit;background:#20324a;border:1px solid #31445c;padding:11px 18px;border-radius:12px;cursor:pointer}button:hover{background:#2c405d}button:focus-visible{outline:2px solid #64efcd}section{align-items:stretch;margin:26px 0 16px;gap:22px}article,aside{border-radius:22px;border:1px solid #293951;background:#101c30;overflow:hidden}article{flex:1;display:flex;flex-direction:column;min-width:0}.bar{padding:16px 24px;background:#16243a}.bar b{font-size:21px;display:block}.bar div{text-align:center}#hearts{color:#ff657d;letter-spacing:4px}#board{width:100%;flex:1;min-height:0;touch-action:manipulation;background:#0c1628}aside{width:320px;padding:22px}h1{font-size:25px;margin:0 0 6px;letter-spacing:-.7px}p,footer{color:#adbed7;font-size:14px;line-height:1.48;margin:4px 0 15px}#list button{width:100%;margin:7px 0;padding:12px 10px;text-align:left;background:#17263d;border:1px solid transparent;gap:12px}#list button:hover,#list button.on{border-color:var(--c);background:#20304a}#list button:disabled{opacity:.4;cursor:default}#list b{color:var(--c);font-size:16px}#list span{display:block;color:#bbcbe3;font-size:13px;font-weight:400;margin-top:3px}.glyph{width:42px;height:42px;background:color-mix(in srgb,var(--c) 11%,transparent);color:var(--c);border-radius:12px;flex:none;display:grid;place-items:center;font-size:20px}#status{padding:17px 22px;color:#66f1cf;min-height:58px;font-weight:600;font-size:15px}g.arrow{cursor:pointer;outline:none;transition:opacity .15s}g.active,g:focus-visible{filter:drop-shadow(0 0 5px currentColor)}g.active .shaft{stroke-width:8}.fade{opacity:.36}#boost{color:#ffde46}footer{flex-wrap:wrap}footer label{cursor:pointer}input{accent-color:#54eacf}
 @media(max-width:900px){section{flex-direction:column;margin:14px 0}aside{width:auto;padding:15px}#list{display:grid;grid-template-columns:1fr 1fr;gap:6px}#list button{margin:0;padding:8px}.tag{display:none}.bar{padding:10px}.bar b{font-size:16px}.glyph{display:none}#hearts{letter-spacing:1px}#status{padding:12px}header button{padding:9px}strong{font-size:19px}#board{flex:auto;aspect-ratio:23/14}}
+#board{transition:background .18s}#board.picking{background:#050917}#board.picking .arrow:not(.eligible){opacity:.22;pointer-events:none}#board.picking .eligible{color:white!important;filter:drop-shadow(0 0 3px #bbaaff66)}#board.picking .eligible.active{color:#d4a2ff!important}#board.picking~#status{color:#dbbaff;background:#2a2044}
 </style>
 <main>
 <header><div class="row"><svg width="38" height="36" viewBox="0 0 40 38"><path d="M4 9L15 30L35 5H21 M35 5V19" fill="none" stroke="#56efcb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="30" r="4" fill="#ffa052"/></svg><strong>ViraFlecha</strong><div class="tag">Laboratório</div></div><button id="reset">↻ &nbsp; Reiniciar</button></header>
 <section><article>
-<div class="bar"><div><small>Vidas</small><b id="hearts"></b></div><div><small>Jogadas</small><b id="moves"></b></div><div><small>Flechas</small><b id="left"></b></div><div><small>Potência</small><b id="boost"></b></div></div>
+<div class="bar"><div><small>Vidas</small><b><span id="hearts"></span><span style="color:#57c8ff" id="shield"></span></b></div><div><small>Jogadas</small><b id="moves"></b></div><div><small>Flechas</small><b id="left"></b></div><div><small>Potência</small><b id="boost"></b></div></div>
 <svg id="board" viewBox="-38 -38 682 402" aria-label="Tabuleiro de testes"></svg>
 <div role="status" id="status"></div></article>
 <aside><h1>Teste os poderes</h1><p>Clique na flecha ou no poder abaixo. Passe o mouse para ver os alvos.</p><div id="list"></div></aside></section>
@@ -18,9 +19,9 @@
 const $=id=>document.getElementById(id),board=$('board'),list=$('list');
 const names=['Branca','Laranja','Azul','Verde','Roxa','Dourada','Prateada'],
 colors=['#b9c9f3','#ff9955','#44bbff','#72ec83','#cc88ff','#ffde46','#ffffff'],
-desc=['','Retira 5 a 8 brancas próximas','Devolve 2 jogadas','Recupera 1 vida, até 6','Remove até 3 brancas em linha','Dobra o próximo poder','Atravessa 1 obstáculo'],
-icons=['','✳','+2','♥','⇉','×2','⇥'];
-let all,lives,moves,charged,ended;
+desc=['','Retira 5 a 8 brancas próximas','Protege um coração no próximo erro','Recupera 1 vida, até 6','Escolha 3 brancas, até bloqueadas','Dobra o próximo poder','Atravessa 1 obstáculo'],
+icons=['','✳','⬟','♥','⇉','×2','⇥'];
+let all,lives,moves,charged,ended,picks,shield;
 const live=()=>all.filter(a=>!a.gone);
 function add(type,path){
  const points=[];
@@ -32,19 +33,15 @@ function add(type,path){
  all.push({type,path,points,x,y,dx:x-u,dy:y-v})
 }
 function setup(){
- all=[];lives=4;moves=40;charged=ended=false;list.replaceChildren();
+ all=[];shield=picks=0;board.classList.remove("picking");lives=4;moves=40;charged=ended=false;list.replaceChildren();
  // Seis faixas independentes. As pontas das brancas apontam para a borda mais próxima.
  for(let row=0;row<6;row++){
  let t=[2,1,4,6,5,3][row],y=row*2,dir=row%2?1:-1;
  let X=i=>dir===1?i:21-i;
  let path=(type,...pts)=>add(type,pts.map(([a,b])=>[X(a),y+b]));
- let count=t===4?3:t===6?1:0;
+ let count=t===6?1:0;
  if($('extra').checked)count*=2;
- if(count===6){
- path(t,[0,0],[0,1],[2,1],[2,0],[3,0]);
- for(let i=4;i<22;i+=3)path(0,[i,0],[i,1],[i+1,1],[i+1,0],[i+2,0]);
- continue
- }
+ if(t===4&&$('extra').checked)count=1;
  let end=21-count*3;
  for(let i=0;i<end-5;i+=4){
  let j=Math.min(i+3,end-6);
@@ -55,7 +52,7 @@ function setup(){
  path(t,[end-4,0],[end-3,0],[end-3,1],[end-1,1],[end-1,0],[end,0]);
  for(let i=end+1;i<22;i+=3)path(0,[i,0],[i,1],[i+1,1],[i+1,0],[i+2,0])
  }
- render();$('status').textContent=$('extra').checked?'Use a dourada antes da roxa ou da prateada para atravessar a fileira.':'Experimente a dourada e depois a verde para recuperar duas vidas.'
+ render();$('status').textContent=$('extra').checked?'Libere a saída da roxa ou use a dourada com a prateada.':'Experimente a dourada e depois a verde para recuperar duas vidas.'
 }
 
 function ray(a){
@@ -69,7 +66,6 @@ function ray(a){
 function plan(a){
  let hits=ray(a),m=charged?2:1,targets=[],ok=!hits.length;
  if(a.type===6)ok=hits.length<=m;
- if(a.type===4&&hits.length<=3*m&&hits.every(b=>!b.type&&!b.red)){ok=true;targets=hits}
  if(a.type===1&&ok){
  const d=b=>(a.x-b.x)**2+(a.y-b.y)**2;
  let near=live().filter(b=>!b.type&&!b.red).sort((b,c)=>d(b)-d(c));
@@ -77,7 +73,19 @@ function plan(a){
  }
  return {ok,targets,hits,m}
 }
+const white=a=>!a.gone&&!a.type&&!a.red;
+function selection(){
+ picks=Math.min(picks,live().filter(white).length);
+ board.classList.toggle('picking',picks>0);
+ for(const b of live()){
+ b.el.classList.toggle('eligible',white(b));
+ b.el.setAttribute('tabindex',picks&&!white(b)?-1:0);
+ if(b.btn)b.btn.disabled=!!picks
+ }
+ return picks?'Escolha uma flecha branca, mesmo bloqueada. Restam '+picks+'.':'Seleção concluída.'
+}
 function highlight(a){
+ if(picks&&a&&!white(a))a=null;
  if(ended)return;
  const p=a&&plan(a);
  for(let b of live()){
@@ -88,24 +96,35 @@ function highlight(a){
  }
 }
 function play(a){
- if(ended||a.gone)return;
+ if(ended||a.gone||picks&&!white(a))return;
  highlight(null);
  let {ok,targets,m}=plan(a),t=a.type,msg;
- if(!ok){
+ if(picks){
+ picks--;remove(a,true);msg=selection()
+ }else if(!ok&&shield&&!a.red){
+ shield--;msg='Escudo consumido · Vida protegida!';
+ a.el.animate([{color:'#58c9ff',transform:'translateX('+a.dx*8+'px)'},{color:colors[t]}],280)
+ }else if(!ok){
  msg=a.red?'Ainda há um obstáculo.':'Colisão! −1 vida. A vermelha sai quando a rota abrir.';
  if(!a.red)lives--;
  a.red=true;a.el.style.color='#ff657d';
  a.el.animate([{transform:'translateX(0)'},{transform:'translateX('+a.dx*8+'px)'},{transform:'translateX(0)'}],180)
  }else{
  moves--;if(t)charged=t===5;
- if(t===2)moves+=2*m;
+ if(t===2)shield=m;
  let before=lives;
  if(t===3)lives=Math.min(6,lives+m);
- msg=['Rota livre!', 'Laranja · '+targets.length+' brancas removidas.', 'Azul · +'+2*m+' jogadas.', 'Verde · +'+(lives-before)+' de vida.', 'Roxa · '+targets.length+' removidas na linha.', 'Potência ×2 ativa até o próximo poder.', 'Prateada · '+ray(a).length+' obstáculo(s) atravessado(s).'][t];
+ msg=['Rota livre!', 'Laranja · '+targets.length+' brancas removidas.', 'Azul · Escudo ativo para '+m+' falha(s).', 'Verde · +'+(lives-before)+' de vida.', 'Roxa liberada.', 'Potência ×2 ativa até o próximo poder.', 'Prateada · '+ray(a).length+' obstáculo(s) atravessado(s).'][t];
  remove(a);targets.forEach((b,i)=>remove(b,true,i));
- let red;while(red=live().find(b=>b.red&&!ray(b).length))remove(red)
+ if(t===4){picks=m*3;msg=selection()}
  }
- ended=!lives||!moves||!live().length;
+ if(ok||a.gone){
+ let red;while(red=live().find(b=>b.red&&!ray(b).length)){
+ remove(red);
+ if(red.type===4){picks=charged?6:3;charged=false;msg=selection()}
+ }
+ }
+ ended=!lives||(!moves&&!picks)||!live().length;
  $('status').textContent=!live().length?'Tabuleiro limpo! Reinicie para experimentar outra combinação.':ended?'Fim da tentativa. Clique em Reiniciar.':msg;
  update()
 }
@@ -115,6 +134,7 @@ function remove(a,bonus=false,i=0){
  el.animate([{opacity:1},{opacity:0,transform:'translateX('+(bonus?0:a.dx*145)+'px)'}],{duration:bonus?175:280,delay:i*21,fill:'forwards'}).finished.then(()=>el.remove())
 }
 function update(){
+ $('shield').textContent=shield?' ⬟ '+shield:'';
  $('hearts').textContent='♥'.repeat(lives)+'♡'.repeat(6-lives);$('moves').textContent=moves;
  $('left').textContent=live().length;$('boost').textContent=charged?'×2':'×1'
 }

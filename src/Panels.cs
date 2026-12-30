@@ -131,7 +131,7 @@ partial class Fluxo {
   var v=snapshots[RequestSlot];
   var meta=Metrics(requestMode,requested);
   Label(requestMode==0?T("level",requested):ModeName(requestMode)+"  #"+requested,x,y-137,31,mint,true);
-  if(HasFull)Label("♥ "+v.lives+"     •     "+T("moves")+"  "+(meta[8]-meta[4]-v.moves+v.credits)+"     •     "+T("arrows")+"  "+v.cells.Count(k=>k!=1)+"     •     "+Duration(v.elapsed),x,y-85,16,ink,true,true,714);
+  if(HasFull)Label("♥ "+v.lives+"     •     "+T("moves")+"  "+(meta[8]-(v.tier==0?0:meta[4]-Board.Discount(requestMode,requested,v.tier))-v.moves+v.credits)+"     •     "+T("arrows")+"  "+v.cells.Count(k=>k!=1)+"     •     "+Duration(v.elapsed),x,y-85,16,ink,true,true,714);
   else Label(T("checkpoint"),x,y-85,16,ink,true);
   if(HasFull)Button(ResumeButton(0),T("continue")+Forward,true);
   if(HasHalf)Button(ResumeButton(1),T("restore"),!HasFull);

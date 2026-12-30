@@ -1,5 +1,15 @@
 ﻿# Histórico de versões
 
+## 3.1.0
+
+As fases 1 a 9 começam só com brancas. Os chefões apresentam a laranja (10), verde (20), azul (50), roxa (500), prateada (900) e dourada (1.400). O Modo livre acompanha a campanha.
+
+A azul cria um escudo que absorve uma colisão sem consumir vida. A dourada duplica a proteção. Ajustamos o limite de cinco mapas difíceis no Modo livre para manter rotas válidas sem as jogadas extras da antiga azul.
+
+A roxa precisa de uma saída livre. Quando ela sai, o tabuleiro escurece e você escolhe até três flechas brancas em qualquer posição, inclusive bloqueadas. Com a dourada, são até seis. As escolhas não custam jogadas nem vidas.
+
+O salvamento preserva as escolhas restantes. O laboratório no navegador, as instruções nos dez idiomas e as simulações de dificuldade foram atualizados.
+
 ## 3.0.0
 
 - Retome uma partida com o tabuleiro, as vidas, as jogadas, os poderes e a câmera preservados. O checkpoint de 50% continua disponível quando restam jogadas.
