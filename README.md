@@ -42,6 +42,10 @@ O **Perfil** registra o tempo ativo, a média por vitória, a precisão, as joga
 
 [Mapa de demonstração](docs/mapa.png) · [Perfil de demonstração](docs/perfil.png)
 
+## Laboratório no navegador
+
+Abra [laboratorio.html](docs/laboratorio.html) no navegador após baixar o arquivo. O tabuleiro de treino funciona offline, com todos os poderes disponíveis e sem acesso ao progresso do Windows. Ative **Obstáculos duplos** para testar a dourada com a roxa ou a prateada.
+
 ## Flechas especiais
 
 Ao começar uma fase de estreia, clique em **Entendi** ou pressione Enter ou Espaço. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
