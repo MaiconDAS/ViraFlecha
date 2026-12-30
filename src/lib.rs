@@ -1,0 +1,31 @@
+mod app;
+mod audio;
+pub mod engine;
+mod menu;
+mod render;
+pub mod save;
+mod view;
+pub use app::App;
+
+#[cfg(target_os = "android")]
+#[no_mangle]
+pub fn android_main(app: android_activity::AndroidApp) {
+    let Some(root) = app.internal_data_path() else {
+        return;
+    };
+    let folder = app.external_data_path().unwrap_or_else(|| root.clone());
+    let opts = eframe::NativeOptions {
+        android_app: Some(app.clone()),
+        run_and_return: false,
+        ..Default::default()
+    };
+    let _ = eframe::run_native(
+        "ViraFlecha",
+        opts,
+        Box::new(move |cc| {
+            let mut game = App::new(cc, root, folder)?;
+            game.mobile = Some(app);
+            Ok(Box::new(game))
+        }),
+    );
+}

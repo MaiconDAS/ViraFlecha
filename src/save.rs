@@ -1,0 +1,520 @@
+//! Windows 3.x profile and VFS1 backup codec, shared by all front ends.
+use crate::engine::*;
+use chrono::{Datelike, Local};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::mpsc,
+    thread,
+};
+pub type Parts = [Option<Vec<u8>>; 15];
+pub fn today() -> usize {
+    Local::now().date_naive().num_days_from_ce() as usize - 1
+}
+pub fn file(root: &Path, i: usize) -> PathBuf {
+    let tail = match i {
+        0 => return root.join("Fluxo-campanha100.txt"),
+        1 => String::new(),
+        2 => ".name".into(),
+        3 => ".stats3".into(),
+        4 => ".book3".into(),
+        _ => format!(
+            ".{}.{}",
+            if i % 2 == 1 { "run3" } else { "half2" },
+            (i - 5) / 2
+        ),
+    };
+    root.join(format!("Fluxo-campanha100.txt.viraflecha{tail}"))
+}
+pub fn read(root: &Path) -> io::Result<Parts> {
+    let mut data = Parts::default();
+    for (i, v) in data.iter_mut().enumerate() {
+        let f = file(root, i);
+        if f.try_exists()? {
+            *v = Some(fs::read(f)?)
+        }
+    }
+    Ok(data)
+}
+struct Read<'a>(&'a [u8]);
+impl<'a> Read<'a> {
+    fn bytes(&mut self, n: usize) -> Option<&'a [u8]> {
+        let (v, next) = self.0.split_at_checked(n)?;
+        self.0 = next;
+        Some(v)
+    }
+    fn int(&mut self) -> Option<usize> {
+        Some(u32::from_le_bytes(self.bytes(4)?.try_into().ok()?) as usize)
+    }
+    fn byte(&mut self) -> Option<usize> {
+        Some(self.bytes(1)?[0] as usize)
+    }
+    fn time(&mut self) -> Option<f64> {
+        let v = f64::from_le_bytes(self.bytes(8)?.try_into().ok()?);
+        (0.0..1e11).contains(&v).then_some(v)
+    }
+    fn float(&mut self) -> Option<f32> {
+        let v = f32::from_le_bytes(self.bytes(4)?.try_into().ok()?);
+        (v.abs() < 1e5).then_some(v)
+    }
+}
+fn ints(data: &mut Vec<u8>, values: &[usize]) {
+    for &i in values {
+        data.extend((i as u32).to_le_bytes())
+    }
+}
+pub fn pack(data: &Parts) -> Vec<u8> {
+    let mut out = b"VFS1".to_vec();
+    for v in data {
+        if let Some(b) = v {
+            ints(&mut out, &[b.len()]);
+            out.extend(b)
+        } else {
+            out.extend([255; 4])
+        }
+    }
+    out.extend(Sha256::digest(&out));
+    out
+}
+pub fn unpack(bytes: &[u8]) -> Option<Profile> {
+    if !(96..=1048576).contains(&bytes.len()) {
+        return None;
+    }
+    let (payload, tag) = bytes.split_at(bytes.len() - 32);
+    if &Sha256::digest(payload)[..] != tag {
+        return None;
+    }
+    let mut rd = Read(payload);
+    if rd.bytes(4)? != b"VFS1" {
+        return None;
+    }
+    let mut files = Parts::default();
+    for f in &mut files {
+        let len = rd.int()?;
+        if len == u32::MAX as usize {
+            continue;
+        }
+        if len > 131072 {
+            return None;
+        }
+        *f = Some(rd.bytes(len)?.to_vec())
+    }
+    if !rd.0.is_empty() || files[2].is_none() {
+        return None;
+    }
+    let p = Profile::decode(&files)?;
+    (!p.name.is_empty()).then_some(p)
+}
+pub fn export(folder: &Path, data: &Parts, auto: bool) -> io::Result<PathBuf> {
+    let mut copy = data.clone();
+    copy[2].get_or_insert_with(|| b"ViraFlecha".to_vec());
+    let f = folder.join(format!(
+        "ViraFlecha-{}{}-{:04x}.vfsave",
+        if auto { "auto-" } else { "" },
+        Local::now().format("%Y%m%d-%H%M%S"),
+        rand::random::<u16>()
+    ));
+    let mut fd = fs::File::create_new(&f)?;
+    fd.write_all(&pack(&copy))?;
+    fd.sync_all()?;
+    Ok(f)
+}
+impl Snap {
+    fn encode(&self, slot: usize, half: bool) -> Vec<u8> {
+        let mut b = vec![];
+        ints(
+            &mut b,
+            &[if half { 3 } else { 4 }, slot, self.id, self.turns],
+        );
+        if !half {
+            ints(&mut b, &[self.lives])
+        }
+        ints(&mut b, &[self.errors, self.combo]);
+        b.extend(self.elapsed.to_le_bytes());
+        if !half {
+            for f in [self.zoom, self.pan[0], self.pan[1]] {
+                b.extend(f.to_le_bytes())
+            }
+        }
+        ints(&mut b, &[self.credit]);
+        b.extend([self.boost as u8, self.tier as u8]);
+        if !half {
+            b.push(self.picks as u8)
+        }
+        b.push(self.shield as u8);
+        b.extend(&self.cells);
+        b
+    }
+    fn decode(buf: &[u8], slot: usize, half: bool, top: usize) -> Option<Self> {
+        let mut r = Read(buf);
+        let v = r.int()?;
+        let m = mode(slot);
+        if r.int()? != slot
+            || if half {
+                !(1..=3).contains(&v)
+            } else {
+                !(3..=4).contains(&v)
+            }
+        {
+            return None;
+        }
+        let id = r.int()?;
+        if id == 0 || id > if m == 0 { 2000 } else { 1500 } {
+            return None;
+        }
+        let mut s = Snap {
+            id,
+            turns: r.int()?,
+            lives: if half { 6 } else { r.int()? },
+            errors: r.int()?,
+            combo: r.int()?,
+            elapsed: r.time()?,
+            zoom: 1.,
+            ..Default::default()
+        };
+        if !half {
+            s.zoom = r.float()?;
+            s.pan = [r.float()?, r.float()?]
+        }
+        if v >= 2 {
+            s.credit = r.int()?;
+            s.boost = r.byte()? != 0;
+            s.tier = r.byte()?
+        }
+        if half && v == 3 || !half && v == 4 {
+            if !half {
+                s.picks = r.byte()?
+            }
+            s.shield = r.byte()?
+        } else {
+            s.tier = tier(if m == 0 { id } else { top });
+            if s.tier < 6 {
+                s.boost = false
+            }
+        }
+        let n = METRICS[stage_index(m, id)][8];
+        s.cells = r.bytes(n)?.to_vec();
+        if !r.0.is_empty()
+            || s.tier > 6
+            || s.picks > 6
+            || s.shield > 2
+            || s.credit > 4
+            || s.combo > n
+            || s.turns > n - s.left()
+            || s.left() == 0
+            || s.cells.iter().any(|x| *x > 2)
+            || !(1..=6).contains(&s.lives)
+            || !(0.5..=5.).contains(&s.zoom)
+            || s.turns > n + s.credit - goal(m, id, s.tier)
+            || s.budget(m) == 0 && s.picks == 0
+            || half && s.left() * 2 > n
+        {
+            return None;
+        }
+        if s.picks > 0 {
+            let b = Board::load(m, id, s.tier);
+            if (0..n).filter(|&k| b.white(&s, k)).count() < s.picks
+                || !b
+                    .pieces
+                    .iter()
+                    .enumerate()
+                    .any(|(i, p)| p.power == 4 && s.cells[i] == 1)
+            {
+                return None;
+            }
+        }
+        Some(s)
+    }
+}
+#[derive(Default, Clone)]
+pub struct Stats {
+    pub time: f64,
+    pub win: f64,
+    pub course: f64,
+    pub n: [usize; 10],
+}
+impl Stats {
+    fn read(r: &mut Read) -> Option<Self> {
+        let mut s = Stats {
+            time: r.time()?,
+            win: r.time()?,
+            course: r.time()?,
+            ..Default::default()
+        };
+        for n in &mut s.n {
+            *n = r.int()?
+        }
+        Some(s)
+    }
+    fn encode(&self, b: &mut Vec<u8>) {
+        for t in [self.time, self.win, self.course] {
+            b.extend(t.to_le_bytes())
+        }
+        ints(b, &self.n)
+    }
+    pub fn track(&mut self, g: &Game, e: &Event) {
+        let n = &mut self.n;
+        if !e.picking {
+            if e.collision {
+                n[1] += 1;
+                n[2] = 0
+            } else {
+                n[0] += 1;
+                n[2] += 1;
+                n[3] = n[3].max(n[2])
+            }
+        }
+        n[4] += e.taken;
+        n[5] += e.capacity;
+        n[6] += e.oranges;
+        if g.left == 0 {
+            n[7] += 1;
+            self.win += g.s.elapsed;
+            if g.slot == 0 {
+                n[8] += 1;
+                n[9] += g.s.cells.len();
+                self.course += g.s.elapsed
+            }
+        }
+    }
+}
+#[derive(Clone)]
+pub struct Profile {
+    pub name: String,
+    pub level: usize,
+    pub top: usize,
+    pub pref: [usize; 11],
+    pub book: BTreeMap<usize, (usize, usize, f64)>,
+    pub stats: Stats,
+    pub days: BTreeMap<usize, Stats>,
+    pub runs: [Option<Snap>; 10],
+}
+impl Default for Profile {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            level: 1,
+            top: 0,
+            pref: [0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0],
+            book: BTreeMap::new(),
+            stats: Stats::default(),
+            days: BTreeMap::new(),
+            runs: Default::default(),
+        }
+    }
+}
+fn text(b: &[u8]) -> Option<&str> {
+    Some(
+        std::str::from_utf8(b)
+            .ok()?
+            .trim_start_matches('\u{feff}')
+            .trim(),
+    )
+}
+pub fn valid(name: &str) -> bool {
+    !name.trim().is_empty()
+        && name.encode_utf16().count() <= 24
+        && !name.chars().any(char::is_control)
+}
+impl Profile {
+    pub fn decode(data: &Parts) -> Option<Self> {
+        let mut p = Self::default();
+        if let Some(b) = &data[0] {
+            p.level = text(b)?.parse::<usize>().ok()?.clamp(1, 2000)
+        }
+        p.top = p.level - 1;
+        if let Some(b) = &data[1] {
+            for (i, line) in text(b)?.lines().enumerate() {
+                *p.pref.get_mut(i)? = line.trim().parse().ok()?
+            }
+        }
+        if p.pref[5] > 100 || p.pref[8] >= 10 || p.pref[9] >= 15 {
+            return None;
+        }
+        if let Some(b) = &data[2] {
+            p.name = text(b)?.into();
+            if !valid(&p.name) {
+                return None;
+            }
+        }
+        if let Some(b) = &data[3] {
+            let mut r = Read(b);
+            p.stats = Stats::read(&mut r)?;
+            let count = r.int()?;
+            if count > 31 {
+                return None;
+            }
+            for _ in 0..count {
+                p.days.insert(r.int()?, Stats::read(&mut r)?);
+            }
+            if r.0.is_empty() {
+                p.stats.n[5] *= 8;
+                for day in p.days.values_mut() {
+                    day.n[5] *= 8
+                }
+            } else if r.0 != [1] {
+                return None;
+            }
+        }
+        if let Some(b) = &data[4] {
+            let mut r = Read(b);
+            let top = r.int()?;
+            let count = r.int()?;
+            if top > 2000 || count > 2000 {
+                return None;
+            }
+            p.top = p.top.max(top);
+            for _ in 0..count {
+                let id = r.int()?;
+                let stars = r.int()?;
+                if !(1..=2000).contains(&id) || !(1..=3).contains(&stars) {
+                    return None;
+                }
+                p.book.insert(id, (stars, r.int()?, r.time()?));
+            }
+            if !r.0.is_empty() {
+                return None;
+            }
+        }
+        for i in 0..10 {
+            if let Some(b) = &data[i + 5] {
+                let s = Snap::decode(b, i / 2, i % 2 == 1, p.top + 1)?;
+                if i < 2 && s.id != p.level || i >= 8 && s.id > p.top {
+                    continue;
+                }
+                p.runs[i] = Some(s)
+            }
+        }
+        Some(p)
+    }
+    pub fn encode(&self) -> Parts {
+        let mut files = Parts::default();
+        files[0] = Some(self.level.to_string().into_bytes());
+        files[1] = Some(self.pref.map(|v| v.to_string()).join("\r\n").into_bytes());
+        if !self.name.is_empty() {
+            files[2] = Some(self.name.as_bytes().to_vec())
+        }
+        let mut stats = Vec::new();
+        self.stats.encode(&mut stats);
+        ints(&mut stats, &[self.days.len()]);
+        for (day, s) in &self.days {
+            ints(&mut stats, &[*day]);
+            s.encode(&mut stats)
+        }
+        stats.push(1);
+        files[3] = Some(stats);
+        let mut book = vec![];
+        ints(&mut book, &[self.top, self.book.len()]);
+        for (&id, &(stars, moves, time)) in &self.book {
+            ints(&mut book, &[id, stars, moves]);
+            book.extend(time.to_le_bytes())
+        }
+        files[4] = Some(book);
+        for (i, v) in self.runs.iter().enumerate() {
+            files[i + 5] = v.as_ref().map(|s| s.encode(i / 2, i % 2 == 1))
+        }
+        files
+    }
+    pub fn record(&mut self, g: &Game, e: &Event) {
+        self.stats.track(g, e);
+        self.days.entry(today()).or_default().track(g, e);
+        if g.left != 0 {
+            return;
+        }
+        let s = &g.s;
+        self.pref[1] += 1;
+        self.pref[2] += usize::from(s.errors == 0);
+        self.pref[3] += s.cells.len();
+        self.pref[4] = self.pref[4].max(s.combo);
+        if mode(g.slot) == 0 {
+            let x = self.book.entry(s.id).or_insert((0, usize::MAX, f64::MAX));
+            x.0 = x.0.max(stars(s.errors));
+            x.1 = x.1.min(s.turns);
+            x.2 = x.2.min(s.elapsed);
+            if g.slot == 0 {
+                self.top = self.top.max(s.id);
+                self.level = s.id % 2000 + 1;
+                if g.boss() {
+                    self.pref[10] = (self.pref[10] + 1).min(200)
+                }
+            }
+        }
+    }
+}
+pub fn stars(n: usize) -> usize {
+    if n == 0 {
+        3
+    } else if n <= 2 {
+        2
+    } else {
+        1
+    }
+}
+fn install(root: &Path, old: &mut Parts, new: Parts) -> io::Result<()> {
+    for (i, part) in new.into_iter().enumerate() {
+        if part == old[i] {
+            continue;
+        }
+        let f = file(root, i);
+        if let Some(bytes) = &part {
+            let tmp = root.join(format!(".vf-{i}-{}.tmp", std::process::id()));
+            fs::write(&tmp, bytes)?;
+            fs::rename(tmp, f)?;
+        } else if f.try_exists()? {
+            fs::remove_file(f)?
+        }
+        old[i] = part;
+    }
+    Ok(())
+}
+pub struct Store {
+    tx: Option<mpsc::Sender<Parts>>,
+    worker: Option<thread::JoinHandle<()>>,
+    pub failed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+impl Store {
+    pub fn open(root: PathBuf) -> io::Result<(Self, Profile)> {
+        fs::create_dir_all(&root)?;
+        let mut last = read(&root)?;
+        let profile = Profile::decode(&last).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "ViraFlecha: save inválido. Os dados originais foram preservados.",
+            )
+        })?;
+        let (tx, rx) = mpsc::channel();
+        let failed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let error = failed.clone();
+        let worker = thread::spawn(move || {
+            while let Ok(mut next) = rx.recv() {
+                for newer in rx.try_iter() {
+                    next = newer
+                }
+                let result = install(&root, &mut last, next);
+                error.store(result.is_err(), std::sync::atomic::Ordering::Relaxed);
+            }
+        });
+        Ok((
+            Self {
+                tx: Some(tx),
+                worker: Some(worker),
+                failed,
+            },
+            profile,
+        ))
+    }
+    pub fn push(&self, p: &Profile) {
+        let _ = self.tx.as_ref().unwrap().send(p.encode());
+    }
+}
+impl Drop for Store {
+    fn drop(&mut self) {
+        self.tx.take();
+        if let Some(j) = self.worker.take() {
+            let _ = j.join();
+        }
+    }
+}

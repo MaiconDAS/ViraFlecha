@@ -1,0 +1,687 @@
+use crate::{audio::Audio, engine::*, render::*, save::*, view::*};
+use eframe::egui::*;
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
+#[derive(Copy, Clone, PartialEq)]
+pub enum Page {
+    Home,
+    Name,
+    Free,
+    Map,
+    Profile,
+    Awards,
+    Settings,
+    Resume,
+    Play,
+    Confirm,
+    Import,
+}
+pub struct App {
+    #[cfg(target_os = "android")]
+    pub mobile: Option<android_activity::AndroidApp>,
+    pub data: Profile,
+    pub store: Store,
+    pub folder: PathBuf,
+    pub game: Game,
+    pub page: Page,
+    pub back: Page,
+    pub tab: usize,
+    pub chosen: usize,
+    pub editing: String,
+    pub focus: bool,
+    pub notice: String,
+    pub until: f64,
+    pub incoming: Option<Profile>,
+    pub recent: [usize; 4],
+    pub audio: Audio,
+    pub since: Instant,
+    pub last: f64,
+    pub active: bool,
+    pub press: Option<(usize, f64, Pos2)>,
+    pub dragging: bool,
+    pub earned: bool,
+    pub record: bool,
+    pub preview: Board,
+    pub delayed: Vec<(f64, usize)>,
+    pub request: (usize, usize),
+    pub name_parent: Page,
+}
+impl App {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        root: PathBuf,
+        folder: PathBuf,
+    ) -> Result<Self, std::io::Error> {
+        fonts(&cc.egui_ctx);
+        let (store, data) = Store::open(root)?;
+        let level = data.level;
+        let p = if data.name.is_empty() {
+            Page::Name
+        } else {
+            Page::Home
+        };
+        Ok(Self {
+            #[cfg(target_os = "android")]
+            mobile: None,
+            page: p,
+            back: Page::Home,
+            name_parent: p,
+            chosen: level,
+            tab: 0,
+            notice: String::new(),
+            until: 0.,
+            focus: true,
+            editing: data.name.clone(),
+            incoming: None,
+            recent: [0; 4],
+            audio: Audio::new(),
+            since: Instant::now(),
+            last: 0.,
+            active: true,
+            press: None,
+            dragging: false,
+            earned: false,
+            record: false,
+            delayed: vec![],
+            request: (0, level),
+            game: Game::new(0, level, tier(level), None, 0.),
+            preview: Board::load(0, level, tier(level)),
+            store,
+            data,
+            folder,
+        })
+    }
+    pub fn persist(&self) {
+        self.store.push(&self.data)
+    }
+    pub fn sound(&self, id: usize) {
+        self.audio.send(
+            id,
+            if self.data.pref[6] == 0 {
+                self.data.pref[5] as f32 * 0.01
+            } else {
+                0.
+            },
+        )
+    }
+    pub fn go(&mut self, page: Page) {
+        self.press = None;
+        self.dragging = false;
+        self.page = page;
+        self.sound(3)
+    }
+    pub fn toast(&mut self, s: String) {
+        self.notice = s;
+        self.until = self.since.elapsed().as_secs_f64() + 4.
+    }
+    pub fn available(&self) -> usize {
+        tier(self.data.level.max(self.data.top + 1))
+    }
+    pub fn medals(&self) -> usize {
+        MEDALS.partition_point(|m| *m <= self.data.pref[10])
+    }
+    pub fn saved(&self, slot: usize, id: usize, half: bool) -> Option<&Snap> {
+        self.data.runs[slot * 2 + half as usize]
+            .as_ref()
+            .filter(|x| x.id == id)
+    }
+    pub fn request(&mut self, slot: usize, id: usize) {
+        self.back = self.page;
+        self.request = (slot, id);
+        if self.saved(slot, id, false).is_some() || self.saved(slot, id, true).is_some() {
+            self.go(Page::Resume)
+        } else {
+            self.start(slot, id, 2)
+        }
+    }
+    pub fn random(&mut self, m: usize) {
+        let old = self.data.runs[m * 2]
+            .as_ref()
+            .or(self.data.runs[m * 2 + 1].as_ref())
+            .map_or(self.recent[m], |s| s.id);
+        let mut id = rand::random::<usize>() % 1500 + 1;
+        while id == old {
+            id = rand::random::<usize>() % 1500 + 1
+        }
+        self.start(m, id, 2)
+    }
+    pub fn start(&mut self, slot: usize, id: usize, action: usize) {
+        let t = if mode(slot) == 0 {
+            tier(id)
+        } else {
+            self.available()
+        };
+        let saved = match action {
+            0 => self.saved(slot, id, false).cloned(),
+            1 => self.saved(slot, id, true).cloned(),
+            _ => {
+                self.data.runs[slot * 2] = None;
+                self.data.runs[slot * 2 + 1] = None;
+                None
+            }
+        };
+        if slot > 0 && slot < 4 {
+            self.recent[slot] = id
+        }
+        self.press = None;
+        self.dragging = false;
+        self.record = false;
+        self.earned = false;
+        self.last = self.since.elapsed().as_secs_f64();
+        self.game = Game::new(slot, id, t, saved, self.last);
+        self.page = Page::Play;
+        if self.game.intro > 0. && self.game.lesson == 0 {
+            self.sound(8)
+        }
+        if self.game.lesson == 0 {
+            self.snapshot()
+        }
+        self.persist()
+    }
+    fn snapshot(&mut self) {
+        let g = &self.game;
+        if g.end.is_none() && g.lesson == 0 {
+            self.data.runs[2 * g.slot] = Some(g.s.clone())
+        }
+    }
+    fn leave(&mut self) {
+        self.snapshot();
+        self.persist();
+        self.preview = Board::load(0, self.data.level, tier(self.data.level));
+        if self.game.slot == 4 {
+            self.chosen = self.game.s.id;
+            self.go(Page::Map)
+        } else {
+            self.go(Page::Home)
+        }
+    }
+    fn fire(&mut self, i: usize, now: f64) {
+        let Some(e) = self.game.play(i, now) else {
+            return;
+        };
+        let slot = self.game.slot;
+        let s = &self.game.s;
+        if e.collision {
+            let delay = now + self.game.anim[i].approach();
+            self.delayed.push((delay, 1));
+            if e.lost {
+                self.delayed.push((delay, 6));
+            }
+        } else {
+            self.sound(if e.power { 2 } else { 0 })
+        }
+        let old = self.medals();
+        if self.game.left == 0 && mode(slot) == 0 {
+            self.record = self.data.book.get(&s.id).is_none_or(|x| x.2 > s.elapsed);
+        }
+        self.data.record(&self.game, &e);
+        self.earned = self.medals() > old;
+        if self.game.end.is_some() {
+            self.data.runs[2 * slot] = None;
+            if self.game.left == 0 || self.game.exhausted() {
+                self.data.runs[2 * slot + 1] = None
+            }
+            self.sound(if self.game.left == 0 { 5 } else { 7 })
+        } else {
+            if self.game.left * 2 <= s.cells.len()
+                && s.picks == 0
+                && self.data.runs[2 * slot + 1].is_none()
+            {
+                let mut h = s.clone();
+                h.lives = 6;
+                h.zoom = 1.;
+                h.pan = [0.; 2];
+                self.data.runs[2 * slot + 1] = Some(h);
+                self.sound(4);
+            }
+            self.snapshot()
+        }
+        self.persist()
+    }
+    fn controls(&mut self, v: &View) {
+        let ctx = &v.ctx;
+        if v.esc {
+            self.go(Page::Confirm);
+            return;
+        }
+        let mut changed = false;
+        ctx.input(|input| {
+            if input.key_pressed(Key::G) {
+                self.data.pref[7] ^= 1;
+                changed = true
+            }
+            if input.key_pressed(Key::Num0) {
+                self.game.s.zoom = 1.;
+                self.game.s.pan = [0.; 2];
+                changed = true
+            }
+            if let Some(mt) = input.multi_touch() {
+                self.press = None;
+                let cam = Camera::new(v, &self.game);
+                cam.adjust(
+                    &mut self.game,
+                    mt.center_pos,
+                    mt.translation_delta,
+                    mt.zoom_delta,
+                );
+                changed = true;
+                return;
+            }
+            let mut at = v.mouse;
+            for event in &input.events {
+                let cam = Camera::new(v, &self.game);
+                match event {
+                    eframe::egui::Event::PointerMoved(p) => {
+                        at = *p;
+                        if let Some((_, _, origin)) = self.press {
+                            if p.distance(origin) > 9. {
+                                self.press = None
+                            }
+                        }
+                    }
+                    eframe::egui::Event::MouseWheel { delta, .. } if cam.bounds.contains(at) => {
+                        let factor = 1.18f32.powf((delta.y / 50.).clamp(-3., 3.));
+                        cam.adjust(&mut self.game, at, Vec2::ZERO, factor);
+                        changed = true;
+                    }
+                    eframe::egui::Event::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        ..
+                    } => {
+                        if *pressed {
+                            self.press = cam.hit(&self.game, *pos).map(|i| (i, v.now, *pos))
+                        } else if let Some((i, time, start)) = self.press.take() {
+                            if v.now - time < 0.23
+                                && pos.distance(start) < 9.
+                                && cam.bounds.contains(*pos)
+                            {
+                                self.fire(i, v.now)
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if input.pointer.button_pressed(PointerButton::Middle) {
+                self.dragging = Camera::new(v, &self.game).bounds.contains(at);
+                self.press = None
+            }
+            if self.dragging {
+                if input.pointer.middle_down() {
+                    let cam = Camera::new(v, &self.game);
+                    cam.adjust(&mut self.game, at, input.pointer.delta(), 1.);
+                    changed = true
+                } else {
+                    self.dragging = false
+                }
+            }
+        });
+        if changed {
+            self.snapshot();
+            self.persist()
+        }
+    }
+    fn gameplay(&mut self, v: &View) {
+        let live = self.page == Page::Play
+            && self.game.end.is_none()
+            && self.game.lesson == 0
+            && v.now >= self.game.start + self.game.intro;
+        if live {
+            self.controls(v)
+        }
+        let g = &self.game;
+        let cam = Camera::new(v, g);
+        let hover = if live && !self.dragging {
+            cam.hit(g, v.mouse)
+        } else {
+            None
+        };
+        if hover.is_some() {
+            v.ctx.set_cursor_icon(CursorIcon::PointingHand)
+        }
+        if self.dragging {
+            v.ctx.set_cursor_icon(CursorIcon::Grabbing)
+        }
+        let guide = self
+            .press
+            .filter(|(_, t, _)| v.now - *t >= 0.23 && g.s.picks == 0)
+            .map(|x| x.0);
+        if self.press.is_some() {
+            v.ctx.request_repaint_after(Duration::from_millis(20))
+        }
+        let preview = hover.map_or_else(Vec::new, |i| g.b.targets(&g.s, i));
+        paint(
+            v,
+            g,
+            &cam,
+            self.data.pref[9],
+            self.data.pref[7] == 1,
+            hover,
+            guide,
+            &preview,
+        );
+        let (quit, grid) = self.hud(v, hover, guide, preview.len());
+        if live && grid {
+            self.data.pref[7] ^= 1;
+            self.sound(3);
+            self.persist()
+        }
+        if live && quit {
+            self.go(Page::Confirm);
+            return;
+        }
+        if self.page == Page::Confirm {
+            v.panel(514., 238.);
+            v.label(0., -65., 452., 24., v.fg, v.t("quitTitle"));
+            v.label(0., -13., 460., 16., v.ink, v.t("auto"));
+            if v.button(-117., 59., 212., 48., v.t("exit"), false) {
+                self.leave()
+            } else if (!live && v.esc) || v.button(117., 59., 212., 48., v.t("keepPlaying"), true) {
+                self.go(Page::Play)
+            }
+            return;
+        }
+        let g = &self.game;
+        let s = &g.s;
+        if g.lesson != 0 {
+            let id = g.lesson;
+            v.panel(558., 320.);
+            v.label(
+                0.,
+                -124.,
+                490.,
+                15.,
+                v.muted,
+                format!("{}   /   {}", v.fmt("level", &[s.id]), v.t("newSkill")),
+            );
+            self.sample(v, 0., -63., self.data.pref[9], v.power(id), id);
+            v.label(0., 1., 495., 26., v.power(id), v.t(&format!("name{id}")));
+            v.label(0., 40., 502., 17., v.fg, v.t(&format!("skill{id}")));
+            if v.button(0., 101., 280., 48., v.t("understood"), true) || v.enter {
+                self.game.lesson = 0;
+                self.game.start = v.now;
+                self.sound(8);
+                self.snapshot();
+                self.persist()
+            }
+        } else if v.now < g.start + g.intro {
+            v.fill(v.area, v.bg.gamma_multiply(0.91), 0.);
+            v.crown(v.pt(0., -72.), 26. * v.k, v.orange);
+            v.label(0., -24., 400., 17., v.muted, v.fmt("chapter", &[s.id / 10]));
+            v.label(0., 23., 570., 39., v.orange, boss_name(v, s.id));
+            v.label(
+                0.,
+                75.,
+                550.,
+                17.,
+                v.ink,
+                v.fmt(
+                    "summary",
+                    &[
+                        s.cells.len(),
+                        g.b.pieces.iter().filter(|a| a.power > 0).count(),
+                    ],
+                ),
+            );
+            v.ctx.request_repaint()
+        } else if let Some(end) = g.end {
+            self.result(v, v.now - end)
+        }
+    }
+    fn result(&mut self, v: &View, age: f64) {
+        let g = &self.game;
+        let s = &g.s;
+        let id = s.id;
+        let slot = g.slot;
+        if age < 0.55 {
+            v.ctx.request_repaint();
+            return;
+        }
+        if g.left > 0 {
+            let can = !g.exhausted() && self.saved(slot, id, true).is_some();
+            v.panel(526., 244.);
+            v.label(
+                0.,
+                -66.,
+                490.,
+                25.,
+                v.red,
+                v.t(if g.exhausted() { "out" } else { "empty" }),
+            );
+            v.label(
+                0.,
+                -12.,
+                460.,
+                17.,
+                v.ink,
+                v.t(if can { "resume" } else { "retry" }),
+            );
+            if can {
+                if v.button(-116., 62., 218., 48., v.t("restart"), false) {
+                    self.start(slot, id, 2)
+                } else if v.button(116., 62., 218., 48., v.t("restore"), true) {
+                    self.start(slot, id, 1)
+                }
+            } else if age > 2.65 {
+                self.start(slot, id, 2)
+            } else {
+                v.ctx.request_repaint_after(Duration::from_millis(80))
+            }
+            return;
+        }
+        if age < 3.3 {
+            for i in 0..85 {
+                let y = ((age - 0.55) as f32 * (0.53 + (i % 7) as f32 * 0.04)
+                    - (i % 13) as f32 / 16.)
+                    * v.area.height();
+                let x = v.area.width() * ((i * 37) % 89) as f32 / 89.
+                    + 12. * (age as f32 * 3. + i as f32).sin();
+                v.fill(
+                    Rect::from_center_size(pos2(x, y), vec2(6., 9.) * v.k),
+                    [v.orange, v.mint, v.ink][i % 3],
+                    1.,
+                );
+            }
+            v.ctx.request_repaint()
+        }
+        v.panel(566., 356.);
+        v.label(
+            0.,
+            -128.,
+            528.,
+            26.,
+            v.fg,
+            if mode(slot) != 0 {
+                v.t("clear").into()
+            } else if id == 2000 {
+                v.t("finished").into()
+            } else if g.boss() {
+                v.fmt("chapterDone", &[id / 10])
+            } else {
+                v.fmt("complete", &[id])
+            },
+        );
+        for j in 0..3 {
+            v.label(
+                (j as f32 - 1.) * 45.,
+                -79.,
+                42.,
+                35.,
+                if j < stars(s.errors) {
+                    v.orange
+                } else {
+                    v.soft
+                },
+                "★",
+            )
+        }
+        v.label(
+            0.,
+            -29.,
+            518.,
+            17.,
+            v.ink,
+            v.fmt("score", &[s.turns, s.errors, s.combo]),
+        );
+        v.label(
+            0.,
+            13.,
+            458.,
+            19.,
+            v.mint,
+            format!(
+                "{}  {}",
+                clock(s.elapsed),
+                if self.record { v.t("record") } else { "" }
+            ),
+        );
+        v.label(
+            0.,
+            58.,
+            500.,
+            16.,
+            v.muted,
+            if self.earned {
+                v.fmt("earned", &[10 + self.medals()])
+            } else if slot == 4 {
+                v.t("atlas").to_owned()
+            } else if slot > 0 {
+                v.t("again").to_owned()
+            } else if id == 2000 {
+                v.t("cycle").into()
+            } else {
+                v.fmt("unlock", &[id + 1])
+            },
+        );
+        if v.button(-121., 122., 223., 49., v.t("exit"), false) || v.esc {
+            self.leave();
+            self.page = Page::Home
+        } else if v.button(
+            121.,
+            122.,
+            223.,
+            49.,
+            v.t(if slot == 4 {
+                "atlas"
+            } else if slot == 0 {
+                "next"
+            } else {
+                "draw"
+            }),
+            true,
+        ) || v.enter
+        {
+            if slot == 4 {
+                self.leave()
+            } else if slot > 0 {
+                self.random(slot)
+            } else {
+                self.start(0, self.data.level, 2)
+            }
+        }
+    }
+}
+pub fn boss_name(v: &View, id: usize) -> &'static str {
+    v.t(if id == 2000 {
+        "boss4"
+    } else if id % 1000 == 0 {
+        "boss3"
+    } else if id % 100 == 0 {
+        "boss2"
+    } else if id % 50 == 0 {
+        "boss1"
+    } else {
+        "boss0"
+    })
+}
+impl eframe::App for App {
+    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        #[cfg(target_os = "android")]
+        if let Some(app) = &self.mobile {
+            let typing = ctx.wants_keyboard_input();
+            if self.active
+                && typing
+                    != ctx.data_mut(|d| {
+                        let key = Id::new("keyboard");
+                        let old = d.get_temp::<bool>(key).unwrap_or(false);
+                        d.insert_temp(key, typing);
+                        old
+                    })
+            {
+                if typing {
+                    app.show_soft_input(false)
+                } else {
+                    app.hide_soft_input(false)
+                }
+            }
+        }
+        let now = self.since.elapsed().as_secs_f64();
+        let focused = ctx.input(|i| i.focused);
+        if self.page == Page::Play
+            && self.active
+            && self.game.end.is_none()
+            && self.game.lesson == 0
+        {
+            let dt = (now - self.last.max(self.game.start + self.game.intro)).clamp(0., 5.);
+            self.game.s.elapsed += dt;
+            self.data.stats.time += dt;
+            let day_now = today();
+            self.data.days.entry(day_now).or_default().time += dt;
+            self.data
+                .days
+                .retain(|day, _| *day <= day_now && day + 28 > day_now);
+            if !focused {
+                self.press = None;
+                self.dragging = false;
+                self.snapshot();
+                self.persist()
+            }
+        }
+        self.active = focused;
+        self.last = now;
+        while !self.delayed.is_empty() && self.delayed[0].0 <= now {
+            let (_, id) = self.delayed.remove(0);
+            self.sound(id)
+        }
+        if !self.delayed.is_empty() {
+            ctx.request_repaint()
+        }
+        ctx.request_repaint_after(Duration::from_secs(1));
+        CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
+            let v = View::new(ui, self.data.pref[8], self.data.pref[0] != 0, now);
+            v.fill(v.area, v.bg, 0.);
+            if matches!(self.page, Page::Play | Page::Confirm) {
+                self.gameplay(&v)
+            } else {
+                self.menu(ui, &v)
+            }
+            if self.store.failed.load(std::sync::atomic::Ordering::Relaxed) || v.now < self.until {
+                let err = self.store.failed.load(std::sync::atomic::Ordering::Relaxed);
+                let s = if err { v.t("error") } else { &self.notice };
+                let at = pos2(v.area.center().x, v.area.bottom() - 28. * v.k);
+                v.fill(
+                    Rect::from_center_size(at, vec2(570., 39.) * v.k),
+                    v.tile,
+                    12.,
+                );
+                v.text(
+                    at,
+                    540. * v.k,
+                    14. * v.k,
+                    if err { v.red } else { v.mint },
+                    s,
+                );
+            }
+        });
+    }
+    fn on_exit(&mut self) {
+        if matches!(self.page, Page::Play | Page::Confirm) {
+            self.snapshot();
+            self.persist()
+        }
+    }
+}

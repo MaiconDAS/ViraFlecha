@@ -9,3 +9,4 @@ obj/
 *.log
 *.zip
 Fluxo-campanha100.txt*
+/target/

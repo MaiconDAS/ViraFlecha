@@ -1,5 +1,15 @@
 ﻿# Histórico de versões
 
+## 4.0.0
+
+O ViraFlecha agora usa Rust para o jogo, a interface, o áudio e o salvamento. O executável para Windows x64 inclui os mapas e os sons. A renderização usa wgpu.
+
+Mantivemos as 2.000 fases de campanha, os 4.500 mapas livres e o formato de progresso da versão 3.3. Antes de atualizar, você pode fazer uma cópia em **Configurações → Backup**.
+
+A validação automática percorreu 83.735 rotas em 33.500 combinações de mapa e poderes. Também testamos colisões, áudio, checkpoints e a troca de backups entre 3.3 e 4.0.
+
+Esta distribuição é para Windows. O suporte a Android ainda é experimental.
+
 ## 3.3.0
 
 Na primeira abertura, escolha um nome para o perfil ou restaure um backup. Para mudar o nome, clique no lápis em Perfil. Os saves existentes continuam no AppData.

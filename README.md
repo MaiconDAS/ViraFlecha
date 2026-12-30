@@ -4,12 +4,12 @@
 
 [Baixar para Windows](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) · [Versões](https://github.com/MaiconDAS/ViraFlecha/releases) · [Relatar um problema](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
 
-![Fase 2 no tema escuro](docs/escuro.png)
+![Fase 1.723 no tema escuro](docs/escuro.png)
 
 ## Primeira partida
 
 1. Baixe o arquivo **ViraFlecha.exe** em [Releases](https://github.com/MaiconDAS/ViraFlecha/releases/latest). Para jogar, basta o executável.
-2. Abra o jogo em um PC com Windows de 64 bits e .NET Framework 4.8. A versão inicial não tem assinatura digital.
+2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. A versão 4.0 dispensa o .NET e não tem assinatura digital.
 3. Escolha um nome de até 24 caracteres ou restaure um backup existente. Clique em **Iniciar campanha** ou escolha **Modo livre**. Siga a direção da ponta até a borda. Se outra peça cruzar a trajetória, libere o caminho primeiro.
 
 | Controle | Ação |
@@ -24,7 +24,7 @@
 
 ## Personalização
 
-Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e ajuste o som. Em **Flechas**, selecione uma das dez opções iniciais ou uma das cinco recompensas. O desenho não altera o alcance dos cliques. A aba com o globo permite trocar entre português, inglês, chinês simplificado, hindi, espanhol, árabe, francês, bengali, indonésio e urdu. As escolhas ficam salvas neste perfil do Windows.
+Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e ajuste o som. Em **Flechas**, selecione uma das dez opções iniciais ou uma das cinco recompensas. O desenho não altera o alcance dos cliques. A aba **Idioma** permite trocar entre português, inglês, chinês simplificado, hindi, espanhol, árabe, francês, bengali, indonésio e urdu. As escolhas ficam salvas neste perfil do Windows.
 
 ## Campanha
 
@@ -59,7 +59,7 @@ As fases 1 a 9 começam apenas com brancas. Cada poder estreia em um chefão e p
 | 900 | Prateada | Atravessa uma seta sem removê-la, mesmo que cruze vários segmentos dela. |
 | 1.400 | Dourada | Dobra o próximo poder usado com sucesso. Jogadas comuns preservam a carga. |
 
-![Apresentação da flecha roxa](docs/roxa.png)
+![Seleção da flecha roxa](docs/roxa.png)
 
 ## Modo livre
 
@@ -91,8 +91,8 @@ Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fas
 <details>
 <summary>Ver tema claro, grade e controles de áudio</summary>
 
-![Fase 1 no tema claro com grade](docs/claro.png)
-![Configurações de tema, volume e silêncio](docs/configuracoes.png)
+![Fase 1.723 no tema claro com grade](docs/claro.png)
+![Escolha do estilo das flechas](docs/configuracoes.png)
 
 </details>
 
@@ -122,31 +122,34 @@ O estudo histórico usa a regra de laranjas da versão 3.1. Consulte a [análise
 
 ## Compilação e testes
 
-Em Windows x64 com o compilador do .NET Framework instalado, abra o PowerShell na raiz do projeto.
+Instale o Rust estável x64 no Windows com as ferramentas de compilação do Visual Studio e o Windows SDK. A primeira compilação baixa as dependências do Cargo.lock. Na raiz do repositório, execute no PowerShell
 
 ~~~powershell
-.\Compilar.cmd
 .\Compilar.cmd test
 ~~~
 
-A primeira chamada gera **dist/ViraFlecha.exe**. A segunda também percorre uma solução de cada fase. Os testes usam a lógica de colisão e bônus do jogo sem abrir a janela nem alterar o progresso. Não há pacotes NuGet para instalar.
+O script executa os testes e gera **dist/ViraFlecha.exe**. Para compilar sem testes, use `.\Compilar.cmd`. Para executar apenas a suíte, use `cargo test --release --locked`. A verificação opcional de compatibilidade usa arquivos externos em VF_FIXTURES e fica desativada por padrão.
+
+A biblioteca para Android ARM64 é experimental. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa NativeActivity e AAudio. Ainda falta validar em aparelho, incluindo gestos, teclado e acesso aos backups.
 
 | Pasta | Conteúdo |
 | --- | --- |
-| src | Código C#, Windows Forms, desenho em GDI+ e reprodução de efeitos com WinMM |
+| src | Rust, regras em engine.rs, interface egui, renderização wgpu, áudio e perfis |
 | assets | Campanha, efeitos e ícone incorporados ao executável |
 | tests | Validação de rotas e dados de referência |
 | docs | Capturas e [relatório por fase](docs/validacao.csv) |
 
 O teste de poderes percorre uma solução por saída nas 33.500 combinações de tabuleiro e conjunto de flechas. Os testes de salvamento usam perfis temporários.
 
-O analisador em [tests/Analyze.cs](tests/Analyze.cs) gera [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência usa apenas a laranja. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
+O [analisador histórico da versão 3.3](https://github.com/MaiconDAS/ViraFlecha/blob/v3.3.0/tests/Analyze.cs) gerou [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência usa apenas a laranja. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
 
-Para gerar os limites, compile tests/Analyze.cs com os recursos de Compilar.cmd e /main:Analyze. Execute com `--limits` e recompile com o novo assets/Limits.bin antes de gerar as métricas sem argumentos.
+A suíte em Rust verifica 83.735 rotas e compara a distribuição das flechas e os limites com uma referência da versão 3.3.
 
 A verificação histórica da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
 
 ## Licença e créditos
+
+Consulte também os [avisos de terceiros para Windows](THIRD_PARTY.txt).
 
 O [código é distribuído sob a licença MIT](LICENSE). A campanha, as rotas, os sons, o ícone, o logotipo e as imagens têm [termos próprios](ASSETS.md). A licença do código não concede direitos sobre a marca ViraFlecha.
 
