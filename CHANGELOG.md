@@ -1,5 +1,9 @@
 ﻿# Histórico de versões
 
+## 4.1.1
+
+As flechas brancas agora saem com um sopro de ar curto. Quatro variações de 90 a 98 ms se alternam para suavizar sequências rápidas de cliques. O efeito é sintetizado na inicialização e usa o mesmo controle de volume do jogo. Os outros efeitos e as regras das fases permanecem iguais.
+
 ## 4.1.0
 
 **Configurações → Rastros** agora oferece oito estilos com prévia nos temas claro e escuro, além da opção de jogar sem rastro. Orvalho vem ativo. As vitórias nos chefões 10, 60, 150, 350, 750, 1.250 e 1.800 liberam Pulso, Cometa, Brasa, Prisma, Órbita, Aurora e Eclipse. A campanha já concluída conta para os desbloqueios.

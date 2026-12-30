@@ -1,5 +1,35 @@
 //! Shared PCM mixer. No disk access in the device callback.
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+// Short air stroke. Sweep two broad noise bands downwards, without a pitched attack.
+// Prepare four takes once so repeated launches never restart the same waveform.
+fn air_stroke(take: usize) -> Vec<f32> {
+    let len = [4464, 4704, 4320, 4560][take];
+    let tint = [1., 0.93, 1.09, 1.04][take];
+    let mut rng = rand::rngs::StdRng::seed_from_u64(91731 + take as u64);
+    use rand::{Rng, SeedableRng};
+    let (mut top, mut low, mut body, mut rumble, mut air) = (0., 0., 0., 0., 0.);
+    let mut pcm = Vec::with_capacity(len);
+    for n in 0..len {
+        let x = n as f32 / (len - 1) as f32;
+        let wind = rng.gen_range(-1f32..1.);
+        let sweep = (1. - x).powi(2) * tint;
+        top += (0.105 + 0.36 * sweep) * (wind - top);
+        low += (0.045 + 0.13 * sweep) * (wind - low);
+        body += (0.045 + 0.12 * sweep) * (top - body);
+        rumble += 0.023 * (body - rumble);
+        air += (0.27 + 0.30 * sweep) * (top - air);
+        let envelope = (1. - (-x * 18.).exp()) * (1. - x).powi(2);
+        let accent = (-((x - 0.20) * 7.).powi(2)).exp();
+        let sample =
+            envelope * (0.95 * (body - rumble) + 0.86 * (air - low) + 0.21 * accent * (top - air));
+        pcm.push(sample);
+    }
+    let rms = (pcm.iter().map(|v| v * v).sum::<f32>() / len as f32).sqrt();
+    for sample in &mut pcm {
+        *sample = 0.42 * (*sample * 0.12 / rms).tanh();
+    }
+    pcm
+}
 fn clips() -> Vec<Vec<f32>> {
     let mut b = &include_bytes!("../assets/Efeitos.bin")[..];
     let mut out = vec![];
@@ -29,11 +59,14 @@ fn clips() -> Vec<Vec<f32>> {
             })
             .collect(),
     );
+    out[0] = air_stroke(0);
+    out.extend((1..4).map(air_stroke));
     out
 }
 
 fn mixer(rx: Receiver<(usize, f32)>, rate: u32) -> impl FnMut(usize, &mut dyn FnMut(f32)) {
     let clips = clips();
+    let mut take = 0;
     let ratio = 48000. / rate as f32;
     let mut voices: Vec<(usize, f32, f32)> = Vec::with_capacity(16);
     move |frames, emit| {
@@ -45,6 +78,13 @@ fn mixer(rx: Receiver<(usize, f32)>, rate: u32) -> impl FnMut(usize, &mut dyn Fn
             if voices.len() == 16 {
                 voices.remove(0);
             }
+            let id = if id == 0 {
+                let index = [0, 9, 10, 11][take];
+                take = (take + 1) % 4;
+                index
+            } else {
+                id
+            };
             voices.push((
                 id,
                 0.,
@@ -196,4 +236,23 @@ fn pcm_bursts() {
     }
     tx.send((0, 0.)).unwrap();
     render(256, &mut |x| assert_eq!(x, 0.));
+}
+#[test]
+fn rapid_air_strokes() {
+    let sounds = clips();
+    for id in [0, 9, 10, 11] {
+        let clip = &sounds[id];
+        assert!(clip.len() <= 4800);
+        assert_eq!(clip[0], 0.);
+        assert_eq!(*clip.last().unwrap(), 0.);
+        assert!(clip.iter().all(|s| s.abs() < 0.43));
+    }
+    let (tx, rx) = sync_channel(64);
+    let mut mix = mixer(rx, 48000);
+    for _ in 0..32 {
+        tx.send((0, 1.)).unwrap();
+        let mut peak = 0f32;
+        mix(1200, &mut |s| peak = peak.max(s.abs()));
+        assert!(peak > 0.05 && peak < 1.);
+    }
 }

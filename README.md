@@ -163,4 +163,4 @@ Consulte também os [avisos de terceiros para Windows](THIRD_PARTY.txt).
 
 O [código é distribuído sob a licença MIT](LICENSE). A campanha, as rotas, os sons, o ícone, o logotipo e as imagens têm [termos próprios](ASSETS.md). A licença do código não concede direitos sobre a marca ViraFlecha.
 
-Projeto de [MaiconDAS](https://github.com/MaiconDAS), desenvolvido com assistência do Codex. Os efeitos foram gerados com Sound e editados para o jogo. As fases são próprias e fixas. Nenhum arquivo de progresso pessoal é necessário para compilar ou testar.
+Projeto de [MaiconDAS](https://github.com/MaiconDAS), desenvolvido com assistência do Codex. Os efeitos combinam sons gerados com Sound e síntese em Rust. As flechas brancas alternam quatro sopros de ar curtos. As fases são próprias e fixas. Nenhum arquivo de progresso pessoal é necessário para compilar ou testar.
