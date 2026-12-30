@@ -37,17 +37,43 @@ impl App {
         if g.boss() {
             v.crown(pt(350., 39.), 10. * k, v.orange)
         }
+        let pulse = |i: usize| {
+            let t = (v.now - g.hud_flash[i]) / 0.42;
+            if (0.0..1.0).contains(&t) {
+                v.ctx.request_repaint();
+                (std::f32::consts::PI * t as f32).sin()
+            } else {
+                0.
+            }
+        };
         for j in 0..6 {
+            let h = if j < s.lives { pulse(j) } else { 0. };
+            if h > 0. {
+                let m = pos2(x + (j as f32 - 2.5) * 28. * k, pt(0., 39.).y - 18. * k);
+                for dir in [Vec2::Y, Vec2::X] {
+                    v.p.line_segment(
+                        [m - dir * 4. * k, m + dir * 4. * k],
+                        Stroke::new(2. * k, v.power(3).gamma_multiply(h)),
+                    );
+                }
+            }
             v.text(
                 pos2(x + (j as f32 - 2.5) * 28. * k, pt(0., 39.).y),
                 26. * k,
-                24. * k,
-                if j < s.lives { v.red } else { v.soft },
+                (24. + 5. * h) * k,
+                if h > 0.4 {
+                    v.power(3)
+                } else if j < s.lives {
+                    v.red
+                } else {
+                    v.soft
+                },
                 "♥",
             )
         }
         if s.shield > 0 {
             let m = pos2(x + 110. * k, pt(0., 39.).y);
+            let k = k * (1. + 0.22 * pulse(6));
             v.p.add(Shape::convex_polygon(
                 [
                     (-11., -8.),
@@ -68,7 +94,7 @@ impl App {
             v.text(
                 pos2(x + 154. * k, pt(0., 39.).y),
                 44. * k,
-                20. * k,
+                (20. + 6. * pulse(7)) * k,
                 v.power(5),
                 "×2",
             )
@@ -964,14 +990,14 @@ impl App {
     fn settings(&mut self, v: &View) {
         v.panel(616., 504.);
         v.label(0., -229., 420., 23., v.fg, v.t("settings"));
-        for (i, key) in ["general", "style", "language", "backup"]
+        for (i, key) in ["general", "style", "trails", "language", "backup"]
             .iter()
             .enumerate()
         {
             if v.button(
-                -211.5 + i as f32 * 141.,
+                -226. + i as f32 * 113.,
                 -181.,
-                136.,
+                108.,
                 39.,
                 v.t(key),
                 i == self.tab,
@@ -1076,7 +1102,8 @@ impl App {
                     }
                 }
             }
-            2 => {
+            2 => self.trails(v),
+            3 => {
                 for (i, name) in LANG.iter().enumerate() {
                     if v.button(
                         -143. + 286. * (i % 2) as f32,

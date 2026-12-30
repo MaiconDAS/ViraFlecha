@@ -204,6 +204,7 @@ pub fn paint(
     g: &Game,
     cam: &Camera,
     style: usize,
+    trail: usize,
     grid: bool,
     hover: Option<usize>,
     guide: Option<usize>,
@@ -300,13 +301,6 @@ pub fn paint(
                     } else {
                         v.power(q.power)
                     };
-                    if q.power > 0 {
-                        p.circle_stroke(
-                            head,
-                            s * (0.4 + f * 7.),
-                            Stroke::new(2f32, c.gamma_multiply(1. - f)),
-                        );
-                    }
                 }
             } else if !gone && anim.block > 0 {
                 let t = ((age - anim.approach()) / 0.082) as f32;
@@ -339,6 +333,33 @@ pub fn paint(
                 .contains(head)
         {
             continue;
+        }
+        if gone && shift > 0. && trail != 0 {
+            let opacity = ((anim.duration() - age) / 0.043).clamp(0., 1.) as f32;
+            crate::trails::draw(&p, trail, v.light && !picking, s, shift, opacity, |t| {
+                if t >= n as f32 {
+                    return head + d * s * (t - n as f32);
+                }
+                let j = n - t as usize;
+                cam.point(q.path[j])
+                    .lerp(cam.point(q.path[j - 1]), t.fract())
+            });
+        }
+        if gone && age >= 0. && age < anim.duration() {
+            let t = (age / anim.duration()) as f32;
+            if anim.orange_target {
+                c = v.orange.lerp_to_gamma(v.mint, (t * 3.).min(1.));
+            }
+            let effect = if anim.orange_target {
+                7
+            } else if anim.fade {
+                8
+            } else {
+                q.power
+            };
+            if effect != 0 {
+                power_flash(v, &p, head, d, s, t, effect);
+            }
         }
         let mut points = Vec::with_capacity(q.path.len() + 2);
         if shift < n as f32 {
@@ -388,5 +409,75 @@ pub fn paint(
     }
     if moving {
         v.ctx.request_repaint()
+    }
+}
+fn power_flash(v: &View, p: &Painter, origin: Pos2, d: Vec2, cell: f32, t: f32, id: u8) {
+    let unit = cell.clamp(13., 32.);
+    let rgb = v.power(match id {
+        7 => 1,
+        8 => 4,
+        _ => id,
+    });
+    let color = rgb.gamma_multiply((1. - t) * (1. - t) * 0.95);
+    let pen = Stroke::new((unit * 0.084).max(1.35), color);
+    let path = |a: Pos2, b: Pos2| {
+        p.line_segment([a, b], pen);
+    };
+    let r = unit * (0.36 + 1.2 * t);
+    match id {
+        1 | 7 => {
+            let radius = if id == 1 { r } else { r * 0.62 };
+            p.circle_stroke(origin, radius, pen);
+            if id == 1 {
+                for i in 0..6 {
+                    let ray = Vec2::angled(i as f32 * std::f32::consts::TAU / 6.);
+                    path(
+                        origin + ray * (r + unit * 0.12),
+                        origin + ray * (r + unit * 0.36),
+                    );
+                }
+            }
+        }
+        2 => {
+            let outline = [
+                (0., -1.),
+                (0.86, -0.62),
+                (0.7, 0.4),
+                (0., 1.),
+                (-0.7, 0.4),
+                (-0.86, -0.62),
+            ]
+            .map(|(x, y)| origin + vec2(x, y) * r);
+            p.add(Shape::closed_line(outline.to_vec(), pen));
+        }
+        3 => {
+            let m = origin - Vec2::Y * unit * t * 2.;
+            for axis in [Vec2::X, Vec2::Y] {
+                path(m - axis * r * 0.76, m + axis * r * 0.76);
+            }
+        }
+        4 | 8 => {
+            for i in 0..3 {
+                let dir = Vec2::angled(t * 2. + i as f32 * std::f32::consts::TAU / 3.);
+                let m = origin + dir * if id == 8 { unit * (1. - t) } else { r };
+                p.circle_filled(m, unit * 0.135, color);
+            }
+        }
+        5 => {
+            for a in [Vec2::X, Vec2::Y, vec2(0.42, 0.42), vec2(0.42, -0.42)] {
+                path(origin - a * r, origin + a * r);
+            }
+            p.circle_stroke(origin, r * 0.68, pen);
+        }
+        6 => {
+            let side = vec2(-d.y, d.x);
+            for offset in [0., 0.55] {
+                let m = origin + d * unit * (3. * t + offset);
+                for sign in [-1., 1.] {
+                    path(m, m + (side * sign - d) * unit * 0.32);
+                }
+            }
+        }
+        _ => {}
     }
 }

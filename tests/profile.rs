@@ -91,3 +91,24 @@ fn resume_halfway_and_finish_last_boss() {
     assert_eq!((profile.level, profile.top), (1, 2000));
     assert_eq!(profile.book[&2000].0, 3);
 }
+#[test]
+fn trails_follow_campaign_progress_and_migrate_old_preferences() {
+    let mut p = Profile::default();
+    p.name = "Alex".into();
+    let mut files = p.encode();
+    files[1] = Some(b"0\n0\n0\n0\n0\n45\n0\n0\n0\n0\n0".to_vec());
+    assert_eq!(Profile::decode(&files).unwrap().pref[11], 1);
+    for (top, id, expected) in [
+        (0, 0, 0),
+        (9, 2, 1),
+        (10, 2, 2),
+        (1799, 8, 1),
+        (1800, 8, 8),
+        (2000, 99, 1),
+    ] {
+        p.top = top;
+        p.pref[11] = id;
+        let q = unpack(&pack(&p.encode())).unwrap();
+        assert_eq!(q.pref[11], expected);
+    }
+}

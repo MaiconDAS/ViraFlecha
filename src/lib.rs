@@ -4,6 +4,7 @@ pub mod engine;
 mod menu;
 mod render;
 pub mod save;
+mod trails;
 mod view;
 pub use app::App;
 

@@ -1,4 +1,4 @@
-ViraFlecha 4.0.0 | Windows x64 | Cargo.lock
+ViraFlecha 4.1.0 | Windows x64 | Cargo.lock
 ab_glyph 0.2.33  Apache-2.0  https://crates.io/crates/ab_glyph/0.2.33
 ab_glyph_rasterizer 0.1.10  Apache-2.0  https://crates.io/crates/ab_glyph_rasterizer/0.1.10
 adler2 2.0.1  0BSD OR MIT OR Apache-2.0  https://crates.io/crates/adler2/2.0.1

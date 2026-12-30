@@ -42,6 +42,7 @@ pub struct App {
     pub press: Option<(usize, f64, Pos2)>,
     pub dragging: bool,
     pub earned: bool,
+    pub new_trail: Option<usize>,
     pub record: bool,
     pub preview: Board,
     pub delayed: Vec<(f64, usize)>,
@@ -83,6 +84,7 @@ impl App {
             press: None,
             dragging: false,
             earned: false,
+            new_trail: None,
             record: false,
             delayed: vec![],
             request: (0, level),
@@ -216,7 +218,9 @@ impl App {
         if self.game.left == 0 && mode(slot) == 0 {
             self.record = self.data.book.get(&s.id).is_none_or(|x| x.2 > s.elapsed);
         }
+        let before = crate::trails::available(self.data.top);
         self.data.record(&self.game, &e);
+        self.new_trail = (crate::trails::available(self.data.top) > before).then_some(before);
         self.earned = self.medals() > old;
         if self.game.end.is_some() {
             self.data.runs[2 * slot] = None;
@@ -359,6 +363,7 @@ impl App {
             g,
             &cam,
             self.data.pref[9],
+            self.data.pref[11],
             self.data.pref[7] == 1,
             hover,
             guide,
@@ -545,7 +550,9 @@ impl App {
             500.,
             16.,
             v.muted,
-            if self.earned {
+            if let Some(i) = self.new_trail {
+                format!("{}  ·  {}", v.t("trailWon"), v.t(crate::trails::NAMES[i]))
+            } else if self.earned {
                 v.fmt("earned", &[10 + self.medals()])
             } else if slot == 4 {
                 v.t("atlas").to_owned()

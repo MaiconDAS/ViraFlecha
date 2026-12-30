@@ -286,7 +286,7 @@ pub struct Profile {
     pub name: String,
     pub level: usize,
     pub top: usize,
-    pub pref: [usize; 11],
+    pub pref: [usize; 12],
     pub book: BTreeMap<usize, (usize, usize, f64)>,
     pub stats: Stats,
     pub days: BTreeMap<usize, Stats>,
@@ -298,7 +298,7 @@ impl Default for Profile {
             name: String::new(),
             level: 1,
             top: 0,
-            pref: [0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0],
+            pref: [0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 1],
             book: BTreeMap::new(),
             stats: Stats::default(),
             days: BTreeMap::new(),
@@ -379,6 +379,9 @@ impl Profile {
                 return None;
             }
         }
+        if p.pref[11] >= crate::trails::available(p.top) {
+            p.pref[11] = 1;
+        }
         for i in 0..10 {
             if let Some(b) = &data[i + 5] {
                 let s = Snap::decode(b, i / 2, i % 2 == 1, p.top + 1)?;
@@ -393,7 +396,16 @@ impl Profile {
     pub fn encode(&self) -> Parts {
         let mut files = Parts::default();
         files[0] = Some(self.level.to_string().into_bytes());
-        files[1] = Some(self.pref.map(|v| v.to_string()).join("\r\n").into_bytes());
+        // Preserve the 3.3/4.0 format whenever there is no custom selection.
+        let count = if self.pref[11] == 1 { 11 } else { 12 };
+        files[1] = Some(
+            self.pref[..count]
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join("\r\n")
+                .into_bytes(),
+        );
         if !self.name.is_empty() {
             files[2] = Some(self.name.as_bytes().to_vec())
         }

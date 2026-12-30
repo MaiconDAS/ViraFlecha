@@ -1,5 +1,13 @@
 ﻿# Histórico de versões
 
+## 4.1.0
+
+**Configurações → Rastros** agora oferece oito estilos com prévia nos temas claro e escuro, além da opção de jogar sem rastro. Orvalho vem ativo. As vitórias nos chefões 10, 60, 150, 350, 750, 1.250 e 1.800 liberam Pulso, Cometa, Brasa, Prisma, Órbita, Aurora e Eclipse. A campanha já concluída conta para os desbloqueios.
+
+Cada poder ganhou uma animação própria. As brancas liberadas pela laranja recebem uma marca temporária. Escudo, cura e multiplicador também aparecem no painel da partida. Nenhum efeito altera as regras ou exige esperar para jogar.
+
+A versão 4.1 lê os saves anteriores. Para voltar à 4.0 ou exportar um backup para a 3.3, selecione Orvalho antes de fechar o jogo ou gerar a cópia. As versões antigas não entendem a preferência extra dos demais estilos, inclusive Sem rastro.
+
 ## 4.0.0
 
 O ViraFlecha agora usa Rust para o jogo, a interface, o áudio e o salvamento. O executável para Windows x64 inclui os mapas e os sons. A renderização usa wgpu.

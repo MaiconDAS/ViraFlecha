@@ -26,6 +26,16 @@
 
 Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e ajuste o som. Em **Flechas**, selecione uma das dez opções iniciais ou uma das cinco recompensas. O desenho não altera o alcance dos cliques. A aba **Idioma** permite trocar entre português, inglês, chinês simplificado, hindi, espanhol, árabe, francês, bengali, indonésio e urdu. As escolhas ficam salvas neste perfil do Windows.
 
+### Rastros e efeitos
+
+**Configurações → Rastros** agora oferece oito estilos com prévia nos temas claro e escuro, além da opção de jogar sem rastro. Orvalho vem ativo. As vitórias nos chefões 10, 60, 150, 350, 750, 1.250 e 1.800 liberam Pulso, Cometa, Brasa, Prisma, Órbita, Aurora e Eclipse. A campanha já concluída conta para os desbloqueios.
+
+Cada poder ganhou uma animação própria. As brancas liberadas pela laranja recebem uma marca temporária. Escudo, cura e multiplicador também aparecem no painel da partida. Nenhum efeito altera as regras ou exige esperar para jogar.
+
+A versão 4.1 lê os saves anteriores. Para voltar à 4.0 ou exportar um backup para a 3.3, selecione Orvalho antes de fechar o jogo ou gerar a cópia. As versões antigas não entendem a preferência extra dos demais estilos, inclusive Sem rastro.
+
+![Estilos de rastro e fases de desbloqueio](docs/rastros.png)
+
 ## Campanha
 
 Cada um dos 200 capítulos tem nove fases comuns e um chefão. A quantidade de setas nas fases comuns cresce linearmente de 180 até 452, com arredondamento. O chefão multiplica a quantidade da fase anterior por 2, por 2,25 nas fases múltiplas de 50 ou por 2,5 nas múltiplas de 100. As fases 1.000 e 2.000 usam 3 e 4 vezes, respectivamente. Vale somente o maior multiplicador.

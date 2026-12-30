@@ -267,6 +267,7 @@ pub struct Motion {
     pub block: usize,
     pub fade: bool,
     pub guarded: bool,
+    pub orange_target: bool,
 }
 impl Motion {
     pub fn approach(self) -> f64 {
@@ -293,6 +294,7 @@ pub struct Event {
     pub oranges: usize,
 }
 pub struct Game {
+    pub hud_flash: [f64; 8],
     pub slot: usize,
     pub b: Board,
     pub s: Snap,
@@ -336,6 +338,7 @@ impl Game {
                 n
             ],
             start: now,
+            hud_flash: [-100.; 8],
             end: None,
             intro: if fresh && m == 0 && id % 10 == 0 {
                 1.2
@@ -389,7 +392,7 @@ impl Game {
                 at: now,
                 block: hit,
                 guarded,
-                fade: false,
+                ..Default::default()
             };
         } else {
             if picking {
@@ -406,6 +409,17 @@ impl Game {
                 if p != 0 {
                     e.power = true;
                     self.s.boost = p == 5
+                }
+                let at = now + batch as f64 * 0.104;
+                match p {
+                    2 => self.hud_flash[6] = at,
+                    3 => {
+                        for heart in self.s.lives..6.min(self.s.lives + mult) {
+                            self.hud_flash[heart] = at;
+                        }
+                    }
+                    5 => self.hud_flash[7] = at,
+                    _ => {}
                 }
                 match p {
                     1 => {
@@ -424,6 +438,7 @@ impl Game {
                     self.anim[v] = Motion {
                         at: now - 0.012 + batch as f64 * 0.104 + k as f64 * 0.045,
                         fade: picking && batch == 0,
+                        orange_target: k > 0 && p == 1,
                         ..Default::default()
                     };
                 }
