@@ -1,4 +1,4 @@
-﻿use crate::{audio::Audio, engine::*, render::*, save::*, view::*};
+use crate::{audio::Audio, engine::*, render::*, save::*, view::*};
 use eframe::egui::*;
 use std::{
     path::PathBuf,
@@ -306,12 +306,10 @@ impl App {
         }
         let old = self.medals();
         if self.game.left == 0 && mode(slot) == 0 {
-            self.record = self
-                .data
-                .book
-                .get(&s.id)
-                .is_none_or(|x| x.2 > s.elapsed || x.1 > s.turns)
-                || self.data.plus.records.get(&s.id).is_some_and(|r| {
+            self.record =
+                self.data.book.get(&s.id).is_none_or(|x| {
+                    x.2 > s.elapsed || x.1 > s.turns || x.0 < self.data.plus.stars(&self.game)
+                }) || self.data.plus.records.get(&s.id).is_some_and(|r| {
                     r[1] > s.errors + 1 || r[2] < self.data.plus.runs[slot][1] + 1
                 });
         }
@@ -728,7 +726,11 @@ impl App {
             } else if self.earned {
                 v.fmt("earned", &[10 + self.medals()])
             } else if slot == 4 {
-                v.t("atlas").to_owned()
+                format!(
+                    "{}   ·   {}",
+                    v.fmt("chapter", &[id.div_ceil(10)]),
+                    self.chapter_label(v, id)
+                )
             } else if slot == DAILY {
                 format!("{}   {}", v.t("record"), clock(self.data.plus.daily_time))
             } else if slot == ZEN {
@@ -741,18 +743,24 @@ impl App {
                 v.fmt("unlock", &[id + 1])
             },
         );
-        if v.button(-121., 122., 223., 49., v.t("exit"), false) || v.esc {
+        let campaign = mode(slot) == 0;
+        if campaign && v.button(0., 122., 202., 49., v.t("replay"), false) {
+            self.start(4, id, 2);
+            return;
+        }
+        let (offset, width) = if campaign { (184., 148.) } else { (121., 223.) };
+        if v.button(-offset, 122., width, 49., v.t("exit"), false) || v.esc {
             self.leave();
             self.page = Page::Home
         } else if v.button(
-            121.,
+            offset,
             122.,
-            223.,
+            width,
             49.,
             v.t(if slot == DAILY {
                 "replay"
             } else if slot == 4 {
-                "atlas"
+                "stages"
             } else if slot == 0 {
                 "next"
             } else {

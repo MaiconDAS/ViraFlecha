@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Windows 5.2.0 e Android 0.10-dev
+
+- A tela Fases exibe recordes individuais e a média das melhores notas do capítulo.
+- Novo atalho para encontrar fases concluídas com menos de três estrelas.
+- Repetição disponível também na tela de vitória, com progresso independente da campanha.
+
 ## Windows 5.1.0 e Android 0.9-dev
 
 - Android com perfis Econômico, Equilibrado e Fluidez máxima. A escolha é local e não altera o progresso.

@@ -1,4 +1,8 @@
 ﻿{
+ "stages":["Fases","Stages","关卡","स्तर","Niveles","المراحل","Niveaux","ধাপ","Level","مراحل"],
+ "chapterAvg":["Média","Average","平均","औसत","Media","المتوسط","Moyenne","গড়","Rata-rata","اوسط"],
+ "improveStage":["Buscar < 3 ★","Find < 3 ★","查找不足 3 ★","खोजें < 3 ★","Buscar < 3 ★","أقل من ٣ ★","Chercher < 3 ★","খুঁজুন < 3 ★","Cari < 3 ★","۳ ★ سے کم"],
+ "bestStars":["Melhor nota","Best rating","最佳星级","सर्वश्रेष्ठ अंक","Mejor nota","أفضل تقييم","Meilleure note","সেরা স্কোর","Skor terbaik","بہترین اسکور"],
  "performance":["Desempenho","Performance","性能","प्रदर्शन","Rendimiento","الأداء","Performances","কর্মক্ষমতা","Performa","کارکردگی"],
  "eco":["Econômico","Battery saver","省电","बैटरी बचत","Ahorro","توفير الطاقة","Économie","সাশ্রয়ী","Hemat daya","بچت"],
  "balanced":["Equilibrado","Balanced","均衡","संतुलित","Equilibrado","متوازن","Équilibré","ভারসাম্যপূর্ণ","Seimbang","متوازن"],

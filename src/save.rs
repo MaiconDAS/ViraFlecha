@@ -1,4 +1,4 @@
-﻿//! Campaign 5 profile and VFS2 backup codec, shared by all front ends.
+//! Campaign 5 profile and VFS2 backup codec, shared by all front ends.
 use crate::engine::*;
 use chrono::{Datelike, Local};
 use sha2::{Digest, Sha256};
@@ -607,6 +607,19 @@ impl Profile {
             files[i + 5] = v.as_ref().map(|s| s.encode(i / 2, i % 2 == 1))
         }
         files
+    }
+    /// (best stars earned, completed stages) for the chapter containing id.
+    pub fn chapter_score(&self, id: usize) -> (usize, usize) {
+        let first = (id - 1) / 10 * 10 + 1;
+        self.book
+            .range(first..=first + 9)
+            .fold((0, 0), |(sum, count), (_, r)| (sum + r.0, count + 1))
+    }
+    pub fn next_imperfect(&self, after: usize) -> Option<usize> {
+        self.book
+            .range(after + 1..)
+            .chain(self.book.range(..=after))
+            .find_map(|(&id, r)| (r.0 < 3 && id <= self.top).then_some(id))
     }
     pub fn record(&mut self, g: &Game, e: &Event) {
         self.plus.track(g, e);

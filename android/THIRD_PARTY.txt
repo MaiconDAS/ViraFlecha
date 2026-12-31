@@ -1,4 +1,4 @@
-ViraFlecha Android 0.9-dev | ARM64 | Cargo.lock
+ViraFlecha Android 0.10-dev | ARM64 | Cargo.lock
 ab_glyph 0.2.33  Apache-2.0  https://crates.io/crates/ab_glyph/0.2.33
 ab_glyph_rasterizer 0.1.10  Apache-2.0  https://crates.io/crates/ab_glyph_rasterizer/0.1.10
 adler2 2.0.1  0BSD OR MIT OR Apache-2.0  https://crates.io/crates/adler2/2.0.1

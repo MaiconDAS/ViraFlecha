@@ -349,7 +349,14 @@ impl App {
         );
         let extra = v.button(76., 97., 144., 48., v.t("extras"), false);
         let free = v.button(-76., 97., 144., 48., v.t("free"), false);
-        let map = v.button(-76., 158., 144., 48., v.t("atlas"), false);
+        let map = v.button(
+            -76.,
+            158.,
+            144.,
+            48.,
+            format!("★  {}", v.t("stages")),
+            false,
+        );
         let profile = v.button(76., 158., 144., 48., v.t("profile"), false);
         let settings = v.button(0., 218., 296., 48., v.t("settings"), false);
         if map {
@@ -372,37 +379,54 @@ impl App {
     }
     pub fn touch_map(&mut self, v: &View) {
         v.panel(354., 590.);
+        self.jump_stage(v, 78., 259., 146., 43.);
         let mut ch = (self.chosen - 1) / 10;
-        if v.button(-125., -250., 56., 46., "‹", false) {
+        if v.button(-125., -260., 56., 46., "‹", false) {
             ch = ch.saturating_sub(1);
             self.chosen = ch * 10 + 1
         }
-        if v.button(125., -250., 56., 46., "›", false) {
+        if v.button(125., -260., 56., 46., "›", false) {
             ch = (ch + 1).min(199);
             self.chosen = ch * 10 + 1
         }
-        if v.button(0., -250., 177., 46., v.fmt("chapter", &[ch + 1]), false) {
+        if v.button(0., -260., 177., 46., v.fmt("chapter", &[ch + 1]), false) {
             self.back = Page::Map;
             self.go(Page::Awards);
             return;
         }
-        let rail = v.rect(0., -201., 300., 36.);
+        let rail = v.rect(0., -215., 300., 36.);
         if v.hot(rail) && v.ctx.input(|i| i.pointer.primary_down()) {
             ch = (((v.mouse.x - rail.left()) / rail.width() * 200.) as usize).min(199);
             self.chosen = ch * 10 + 1;
         }
-        v.fill(v.rect(0., -201., 300., 5.), v.soft, 3.);
+        v.fill(v.rect(0., -215., 300., 5.), v.soft, 3.);
         v.p.circle_filled(
-            v.pt(-148. + ch as f32 * 296. / 199., -201.),
+            v.pt(-148. + ch as f32 * 296. / 199., -215.),
             8. * v.k,
             v.mint,
         );
+        let (stars, _) = self.data.chapter_score(ch * 10 + 1);
+        v.label(
+            0.,
+            -184.,
+            304.,
+            15.,
+            v.mint,
+            self.chapter_label(v, ch * 10 + 1),
+        );
+        let bar = v.rect(0., -166., 300., 4.);
+        v.fill(bar, v.soft, 2.);
+        if stars > 0 {
+            let mut fill = bar;
+            fill.max.x = bar.left() + bar.width() * stars as f32 / 30.;
+            v.fill(fill, v.orange, 2.);
+        }
         for i in 0usize..10 {
             let id = ch * 10 + i + 1;
             let x = if i % 2 == 0 { -78. } else { 78. };
-            let y = -154. + i.div_euclid(2) as f32 * 58.;
+            let y = -133. + i.div_euclid(2) as f32 * 53.;
             let open = id <= self.data.top || id == self.data.level;
-            let r = v.rect(x, y, 146., 51.);
+            let r = v.rect(x, y, 146., 48.);
             let hot = v.hot(r);
             if hot && v.click {
                 self.chosen = id
@@ -436,7 +460,7 @@ impl App {
                 12.,
                 fg,
                 if let Some(m) = self.data.book.get(&id) {
-                    "★".repeat(m.0)
+                    format!("{}{}", "★".repeat(m.0), "☆".repeat(3 - m.0))
                 } else if id == self.data.level {
                     v.t("current").into()
                 } else if open {
@@ -448,43 +472,72 @@ impl App {
         }
         let id = self.chosen;
         let open = id <= self.data.top || id == self.data.level;
-        let a = METRICS[id - 1];
-        v.label(
-            0.,
-            132.,
-            300.,
-            15.,
-            v.fg,
-            format!(
-                "{} {}   •   {} {}/100",
-                a[8],
-                v.t("arrows"),
-                v.t("rating"),
-                a[2]
-            ),
-        );
-        v.label(
-            0.,
-            162.,
-            300.,
-            14.,
-            v.muted,
-            format!(
-                "{} {}   •   {} {}",
-                a[3],
-                v.t("layers"),
-                v.t("moves"),
-                a[8] - a[4]
-            ),
-        );
+        if let Some(&(stars, moves, time)) = self.data.book.get(&id) {
+            v.label(
+                0.,
+                130.,
+                302.,
+                16.,
+                v.fg,
+                format!(
+                    "{}    ·    {}   {stars}/3 ★",
+                    v.fmt("level", &[id]),
+                    v.t("bestStars")
+                ),
+            );
+            v.label(
+                0.,
+                155.,
+                302.,
+                14.,
+                v.ink,
+                format!(
+                    "{}  {}    ·    {} {}",
+                    v.t("record"),
+                    clock(time),
+                    moves,
+                    v.t("moves")
+                ),
+            );
+        } else {
+            let a = METRICS[id - 1];
+            v.label(
+                0.,
+                130.,
+                300.,
+                15.,
+                v.fg,
+                format!(
+                    "{} {}   •   {} {}/100",
+                    a[8],
+                    v.t("arrows"),
+                    v.t("rating"),
+                    a[2]
+                ),
+            );
+            v.label(
+                0.,
+                155.,
+                300.,
+                14.,
+                v.muted,
+                format!(
+                    "{} {}   •   {} {}",
+                    a[3],
+                    v.t("layers"),
+                    v.t("moves"),
+                    a[8] - a[4]
+                ),
+            );
+        }
         if v.button(
             0.,
-            207.,
+            201.,
             302.,
             48.,
             v.t(if !open {
                 "locked"
-            } else if id != self.data.level {
+            } else if id <= self.data.top {
                 "replay"
             } else {
                 "continue"
@@ -492,8 +545,8 @@ impl App {
             open,
         ) && open
         {
-            self.request(if id == self.data.level { 0 } else { 4 }, id)
-        } else if v.button(0., 260., 302., 42., v.t("back"), false) || v.esc {
+            self.request(if id <= self.data.top { 4 } else { 0 }, id)
+        } else if v.button(-78., 259., 146., 43., v.t("back"), false) || v.esc {
             self.go(Page::Home)
         }
     }

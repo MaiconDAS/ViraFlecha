@@ -308,7 +308,14 @@ impl App {
         v.panel(736., 462.);
         v.mark(v.pt(-306., -176.), 51. * v.k);
         v.label(-201., -176., 150., 26., v.fg, "ViraFlecha");
-        let map = v.button(-33., -174., 114., 42., v.t("atlas"), false);
+        let map = v.button(
+            -33.,
+            -174.,
+            114.,
+            42.,
+            format!("★  {}", v.t("stages")),
+            false,
+        );
         let profile = v.button(87., -174., 105., 42., v.t("profile"), false);
         let settings = v.button(239., -174., 176., 42., v.t("settings"), false);
         v.fill(v.rect(0., -128., 656., 1.), v.soft, 0.);
@@ -651,34 +658,50 @@ impl App {
             self.go(Page::Awards)
         }
     }
+    pub(crate) fn chapter_label(&self, v: &View, id: usize) -> String {
+        let (stars, count) = self.data.chapter_score(id);
+        let mut avg = if count == 0 {
+            "—".into()
+        } else {
+            format!("{:.2}", stars as f64 / count as f64)
+        };
+        if matches!(v.lang, 0 | 4 | 6 | 8) {
+            avg = avg.replace('.', ",");
+        }
+        format!(
+            "{}  ★ {} / 3    ·    {count}/10 {}",
+            v.t("chapterAvg"),
+            avg,
+            v.t("stages")
+        )
+    }
+    pub(crate) fn jump_stage(&mut self, v: &View, x: f32, y: f32, w: f32, h: f32) {
+        let next = self.data.next_imperfect(self.chosen);
+        if v.button(
+            x,
+            y,
+            w,
+            h,
+            v.t(if next.is_some() {
+                "improveStage"
+            } else {
+                "current"
+            }),
+            false,
+        ) {
+            self.chosen = next.unwrap_or(self.data.level);
+            self.sound(3);
+        }
+    }
     fn map(&mut self, v: &View) {
         if v.portrait() {
             return self.touch_map(v);
         }
-        if self.header(v, v.t("atlas")) {
+        if self.header(v, "") {
             self.go(Page::Home);
             return;
         }
-        if v.button(
-            76.,
-            -210.,
-            297.,
-            41.,
-            format!(
-                "{}    •    ★ {}/30",
-                v.fmt("chapter", &[self.chosen.div_ceil(10)]),
-                self.data
-                    .book
-                    .range((self.chosen - 1) / 10 * 10 + 1..=(self.chosen - 1) / 10 * 10 + 10)
-                    .map(|(_, r)| r.0)
-                    .sum::<usize>()
-            ),
-            false,
-        ) {
-            self.back = Page::Map;
-            self.go(Page::Awards);
-            return;
-        }
+        self.jump_stage(v, -306., -210., 158., 41.);
         let dir = v.ctx.input(|i| {
             if i.key_pressed(Key::ArrowRight) || i.raw_scroll_delta.y < 0. {
                 1
@@ -713,12 +736,33 @@ impl App {
             self.chosen = chapter * 10 + 1;
         }
         v.fill(v.rect(0., -149., 505., 6.), v.soft, 3.);
-        let len = self.data.level.div_ceil(10) as f32 * 505. / 200.;
+        let len = self.data.level.max(self.data.top).div_ceil(10) as f32 * 505. / 200.;
         v.fill(v.rect(-252.5 + len / 2., -149., len, 6.), v.mint, 3.);
         v.p.circle_filled(
             v.pt(-252. + 504. * chapter as f32 / 199., -149.),
             8. * v.k,
             v.orange,
+        );
+        let (sum, _) = self.data.chapter_score(chapter * 10 + 1);
+        if v.button(
+            -108.,
+            -210.,
+            216.,
+            41.,
+            format!("{}  ·  ★ {sum}/30", v.fmt("chapter", &[chapter + 1])),
+            false,
+        ) {
+            self.back = Page::Map;
+            self.go(Page::Awards);
+            return;
+        }
+        v.label(
+            120.,
+            -210.,
+            222.,
+            16.,
+            v.mint,
+            self.chapter_label(v, chapter * 10 + 1),
         );
         for i in 0..10 {
             let id = chapter * 10 + i + 1;
@@ -747,7 +791,7 @@ impl App {
                 v.crown(v.pt(x + 44., y - 14.), 10. * v.k, v.orange)
             }
             let text = if let Some(m) = self.data.book.get(&id) {
-                "★".repeat(m.0)
+                format!("{}{}", "★".repeat(m.0), "☆".repeat(3 - m.0))
             } else if id == self.data.level {
                 v.t("current").into()
             } else if open {
@@ -819,7 +863,7 @@ impl App {
             52.,
             v.t(if !open {
                 "locked"
-            } else if id != self.data.level {
+            } else if id <= self.data.top {
                 "replay"
             } else {
                 "continue"
@@ -827,7 +871,7 @@ impl App {
             open,
         ) && open
         {
-            self.request(if id == self.data.level { 0 } else { 4 }, id)
+            self.request(if id <= self.data.top { 4 } else { 0 }, id)
         }
     }
     fn profile(&mut self, v: &View) {

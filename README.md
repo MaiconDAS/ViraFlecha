@@ -81,13 +81,15 @@ A tela de conclusão mostra tempo, erros, jogadas e o maior número de setas ret
 
 Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. O desbloqueio usa as vitórias registradas no perfil.
 
-## Mapa e perfil
+## Fases e perfil
 
-No **Mapa**, use a roda do mouse ou os controles de capítulo para escolher uma fase. Repetições têm um espaço de salvamento próprio e preservam a campanha principal. O jogo não inventa tempos ou estrelas para vitórias de versões anteriores. Clique no placar de estrelas para ver as recompensas.
+No menu **★ Fases**, escolha o capítulo e selecione uma fase para consultar estrelas, melhor tempo e menor número de jogadas. **Buscar < 3 ★** seleciona a próxima fase concluída que ainda pode melhorar, inclusive em outro capítulo. A busca volta ao início após a última candidata. Toque em **Jogar novamente** aqui ou na tela de vitória. A repetição tem um espaço de salvamento próprio e preserva a campanha e seu checkpoint. Os melhores resultados são guardados separadamente.
+
+A **média do capítulo** usa a melhor nota de cada fase concluída, incluindo o chefão. Com 3, 2 e 3 estrelas, a média parcial é 2,67 de 3 e o painel mostra 3/10 fases. Com dez vitórias perfeitas, a média chega a 3,00. Toque no capítulo para consultar as recompensas.
 
 O **Perfil** registra o tempo ativo, a média por vitória, a precisão, as jogadas certas por minuto, a melhor sequência, as remoções, os chefões e o aproveitamento das laranjas. A previsão usa o ritmo nas vitórias da campanha e a quantidade de setas restantes. Compare os últimos sete dias com os sete anteriores.
 
-[Mapa de demonstração](docs/mapa.png) · [Perfil de demonstração](docs/perfil.png)
+[Fases no celular (simulação)](docs/fases-mobile.png) · [Fases no PC](docs/fases.png) · [Perfil de demonstração](docs/perfil.png)
 
 ## Laboratório no navegador
 

@@ -170,3 +170,48 @@ fn new_modes_and_stars() {
     assert_eq!(p.level, 1);
     assert!(p.book.is_empty());
 }
+#[test]
+fn chapter_progress_replays_and_roundtrip() {
+    use viraflecha::engine::*;
+    let mut p = Profile {
+        level: 12,
+        top: 11,
+        name: "Ana".into(),
+        ..Default::default()
+    };
+    p.runs[0] = Some(Game::new(0, 12, tier(12), None, 0.).s);
+    assert_eq!(p.chapter_score(1), (0, 0));
+    for id in 1..=11 {
+        p.book.insert(id, (3, 100, 60.));
+    }
+    p.book.insert(2, (1, 96, 43.));
+    p.book.insert(11, (2, 80, 35.));
+    assert_eq!(p.chapter_score(10), (28, 10));
+    assert_eq!(p.chapter_score(11), (2, 1));
+    assert_eq!(p.next_imperfect(12), Some(2));
+    assert_eq!(p.next_imperfect(2), Some(11));
+    for errors in [1, 0, 2] {
+        let mut g = Game::new(4, 2, 0, None, 0.);
+        p.plus.start(4, 2, 2);
+        g.s.errors = errors;
+        g.s.elapsed = 55.;
+        for i in 0..g.s.cells.len() {
+            if g.s.cells[i] != 1 {
+                let e = g.play(i, 10.).unwrap();
+                p.record(&g, &e);
+            }
+        }
+        assert_eq!(g.left, 0);
+        p = unpack(&pack(&p.encode())).unwrap();
+        assert_eq!(p.chapter_score(1), (if errors == 1 { 29 } else { 30 }, 10));
+        assert_eq!(p.level, 12);
+        assert_eq!(p.top, 11);
+        assert_eq!(p.runs[0].as_ref().unwrap().id, 12);
+        assert_eq!(p.book[&2].2, 43.);
+    }
+    assert_eq!(p.next_imperfect(11), Some(11));
+    p.book.insert(11, (3, 80, 35.));
+    assert_eq!(p.next_imperfect(11), None);
+    p.book.insert(2000, (2, 2300, 980.));
+    assert_eq!(p.chapter_score(1991), (2, 1));
+}

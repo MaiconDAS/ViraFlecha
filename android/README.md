@@ -1,6 +1,6 @@
 # Android ARM64 · prévia de desenvolvimento
 
-**APK 0.9-dev (código 9)**. Mantém o progresso da 5.0.0 e tolera pequenos movimentos do dedo ao tocar. Atualizações diretas de versões anteriores à 5.0 apagam o perfil antigo sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
+**APK 0.10-dev (código 10)**. Mantém o progresso da 5.0.0 e tolera pequenos movimentos do dedo ao tocar. Atualizações diretas de versões anteriores à 5.0 apagam o perfil antigo sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
 
 A câmera gira a representação do mapa quando a janela muda entre retrato e paisagem. A fase, o ponto de foco e as coordenadas do progresso permanecem no sistema original. Os controles usam a área disponível fora das barras do sistema.
 
@@ -9,6 +9,10 @@ Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo 
 Na primeira abertura, escolha Automático para acompanhar o Android, Claro ou Escuro. Perfis existentes mantêm a escolha anterior. Altere em Configurações → Geral. O progresso é local. O APK não oferece backup manual nem sincronização de conta. Instale a atualização sem desinstalar a versão anterior.
 
 Em **Configurações**, a aba **Celular** controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
+
+## Fases
+
+Toque em **★ Fases** e selecione um cartão para ver seus recordes. Use **Buscar < 3 ★** para encontrar fases a melhorar e **Jogar novamente** para repetir sem alterar a fase atual da campanha. A média considera a melhor nota de cada fase já concluída no capítulo.
 
 ## Desempenho
 
