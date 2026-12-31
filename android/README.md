@@ -8,6 +8,10 @@ Na primeira abertura, escolha Automático para acompanhar o Android, Claro ou Es
 
 Em **Configurações**, a aba **Celular** controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
 
+## Atualização do APK
+
+A distribuição direta pelo GitHub usa INTERNET e REQUEST_INSTALL_PACKAGES. A atividade abre as configurações da fonte se necessário e pede confirmação ao instalador do Android. Um provedor privado concede leitura apenas para o APK verificado. O nome de pacote e a assinatura precisam coincidir com a instalação atual, e o versionCode deve aumentar. Teste também a recusa da permissão e o cancelamento da instalação. Uma compilação local com outra chave não pode substituir o APK oficial.
+
 ## Prévias simuladas no Windows
 
 [Início](../docs/android/inicio.png) · [Capítulos](../docs/android/mapa.png) · [Celular em pé](../docs/android/celular.png) · [Celular deitado](../docs/android/celular-horizontal.png) · [Tablet em pé](../docs/android/tablet.png) · [Tablet deitado](../docs/android/tablet-horizontal.png) · [Fase 2000](../docs/android/chefe.png)

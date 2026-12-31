@@ -9,6 +9,7 @@ mod render;
 pub mod save;
 mod streak;
 mod trails;
+mod updates;
 mod view;
 pub use app::App;
 

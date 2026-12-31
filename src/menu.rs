@@ -1066,16 +1066,13 @@ impl App {
                 self.sound(3)
             }
         }
-        if v.esc
-            || v.button(
-                0.,
-                if tall { 326. } else { 190. },
-                if tall { 450. } else { 208. },
-                if tall { 74. } else { 43. },
-                v.t("back"),
-                false,
-            )
-        {
+        let y = if tall { 326. } else { 198. };
+        let h = if tall { 74. } else { 44. };
+        if v.button(102., y, 330., h, v.t("updCheck"), false) {
+            self.updates.check(&v.ctx, true);
+            return;
+        }
+        if v.esc || v.button(-176., y, 188., h, v.t("back"), false) {
             self.go(Page::Home);
             return;
         }

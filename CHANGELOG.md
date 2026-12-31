@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Windows 4.3.0 e Android 0.6-dev
+
+Consulta diária ao GitHub Releases e opção manual nas configurações. O jogador pode baixar, adiar ou ignorar uma versão. O atualizador verifica o manifesto assinado e a integridade do arquivo. O Windows reinicia o jogo e o Android exibe o instalador do sistema.
+
 ## Windows 4.2.2 e Android 0.5-dev
 
 Atualização de manutenção com 13 dependências do Cargo.lock, revisão dos avisos de terceiros e instruções para instalar, atualizar e testar o jogo nas duas plataformas. As regras e o formato dos perfis foram preservados.

@@ -11,6 +11,17 @@
 
 ![Fase 1.723 no tema escuro](docs/escuro.png)
 
+## Atualizações pelo GitHub
+
+**Instale uma vez a versão 4.3.0 ou posterior (APK 0.6-dev ou posterior).** Versões anteriores ainda exigem download manual. O jogo funciona offline. Ao chegar ao menu, ele consulta a última versão pública em segundo plano, com intervalo de 24 horas após uma consulta bem-sucedida. A conexão HTTPS com o GitHub não envia o nome, o progresso ou estatísticas do jogador.
+
+- **Atualizar** baixa o pacote da plataforma e mostra o progresso. O jogo verifica a assinatura do manifesto, o tamanho e o SHA-256 antes de instalar.
+- **Agora não** adia o aviso. **Ignorar esta versão** silencia aquela versão nas consultas automáticas. **Configurações → Verificar atualizações** consulta o GitHub imediatamente, inclusive para versões ignoradas.
+- No Windows, mantenha o executável em uma pasta gravável. O jogo troca o EXE, abre a versão nova e deixa uma cópia da anterior com extensão `.previous`. Se a abertura falhar, o jogo tenta restaurar a cópia.
+- No Android, autorize o ViraFlecha como fonte de instalação se o sistema pedir. Confirme a atualização no instalador. **Não desinstale o jogo para atualizar.** A versão da publicação é compartilhada entre as plataformas e pode diferir da versão interna do APK.
+
+[Processo de publicação e verificação](docs/atualizacoes.md)
+
 ## Android em teste
 
 Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. Na primeira abertura, escolha entre Automático, Claro e Escuro. Automático acompanha o tema do dispositivo. [Veja os gestos e as prévias para celular e tablet](android/README.md).
@@ -24,7 +35,7 @@ A partir do terceiro acerto seguido, o rodapé mostra o combo. Cada toque válid
 ## Primeira partida no Windows
 
 1. Baixe o arquivo **ViraFlecha.exe** em [Releases](https://github.com/MaiconDAS/ViraFlecha/releases/latest). Para jogar, basta o executável.
-2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. O executável dispensa o .NET e não tem assinatura digital.
+2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. O executável dispensa o .NET e não tem assinatura Authenticode.
 3. Escolha um nome de até 24 caracteres ou restaure um backup existente. Clique em **Iniciar campanha** ou escolha **Modo livre**. Siga a direção da ponta até a borda. Se outra peça cruzar a trajetória, libere o caminho primeiro.
 
 | Controle | Ação |

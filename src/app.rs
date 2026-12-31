@@ -21,6 +21,7 @@ pub enum Page {
     Import,
 }
 pub struct App {
+    pub updates: crate::updates::Updates,
     pub streak: crate::streak::Streak,
     pub(crate) viewport_size: Vec2,
     pub(crate) pan_start: Option<(Pos2, Pos2)>,
@@ -65,6 +66,7 @@ impl App {
         folder: PathBuf,
     ) -> Result<Self, std::io::Error> {
         fonts(&cc.egui_ctx);
+        let updates = crate::updates::Updates::new(&root);
         let (store, data) = Store::open(root)?;
         let level = data.level;
         let p = if data.name.is_empty() {
@@ -80,6 +82,7 @@ impl App {
             Page::Home
         };
         Ok(Self {
+            updates,
             streak: Default::default(),
             viewport_size: Vec2::ZERO,
             pan_start: None,
@@ -828,6 +831,19 @@ impl eframe::App for App {
                 v.k = (v.area.width() / w).min(v.area.height() / h).min(1.65);
             }
             v.fill(v.area, v.bg, 0.);
+            if matches!(self.page, Page::Home | Page::Settings) {
+                if self.updates.poll(&v.ctx, self.page == Page::Home) {
+                    #[cfg(target_os = "android")]
+                    if let Some(a) = &self.mobile {
+                        crate::device::action(a, 6);
+                    }
+                    return;
+                }
+                if self.updates.visible() {
+                    self.updates.dialog(&mut v);
+                    return;
+                }
+            }
             if matches!(self.page, Page::Play | Page::Confirm) {
                 self.gameplay(&v)
             } else {

@@ -69,6 +69,10 @@ impl App {
             return;
         }
         v.click = false;
+        if self.updates.visible() {
+            v.esc = true;
+            return;
+        }
         match self.page {
             Page::Home | Page::Theme => {
                 if let Some(app) = &self.mobile {

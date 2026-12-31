@@ -1,6 +1,10 @@
 ﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application android:label="ViraFlecha" android:icon="@drawable/launcher" android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <provider android:name="com.maicondas.viraflecha.GameActivity$UpdateProvider"
+            android:authorities="com.maicondas.viraflecha.update" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="com.maicondas.viraflecha.GameActivity"
             android:exported="true" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density|uiMode">
