@@ -1,7 +1,8 @@
-mod app;
+﻿mod app;
 mod audio;
 pub mod engine;
 mod menu;
+mod mobile;
 mod render;
 pub mod save;
 mod trails;

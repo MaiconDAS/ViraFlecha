@@ -10,3 +10,8 @@ obj/
 *.zip
 Fluxo-campanha100.txt*
 /target/
+
+/android/.gradle/
+/android/.idea/
+/android/build/
+/android/local.properties

@@ -7,7 +7,10 @@ impl App {
         hover: Option<usize>,
         guide: Option<usize>,
         targets: usize,
-    ) -> (bool, bool) {
+    ) -> (bool, bool, bool) {
+        if v.compact() {
+            return self.touch_hud(v, hover, guide, targets);
+        }
         let g = &self.game;
         let s = &g.s;
         let a = v.area;
@@ -232,7 +235,7 @@ impl App {
             v.muted,
             format!("{:.0}%", s.zoom * 100.),
         );
-        (quit, grid)
+        (quit, grid, false)
     }
     pub fn sample(&self, v: &View, x: f32, y: f32, style: usize, c: C, power: u8) {
         let pts = [(-42., 8.), (-8., 8.), (-8., -8.), (38., -8.)].map(|(a, b)| v.pt(x + a, y + b));
@@ -266,6 +269,9 @@ impl App {
         }
     }
     fn home(&mut self, v: &View) {
+        if v.portrait() {
+            return self.touch_home(v);
+        }
         let id = self.data.level;
         let p = &self.data;
         let stage = stage_index(0, id);
@@ -604,6 +610,9 @@ impl App {
         }
     }
     fn map(&mut self, v: &View) {
+        if v.portrait() {
+            return self.touch_map(v);
+        }
         if self.header(v, v.t("atlas")) {
             self.go(Page::Home);
             return;

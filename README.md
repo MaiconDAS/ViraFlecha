@@ -1,4 +1,4 @@
-﻿# ViraFlecha
+# ViraFlecha
 
 **2.000 fases de campanha e 4.500 mapas livres para Windows.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
 
@@ -140,7 +140,7 @@ Instale o Rust estável x64 no Windows com as ferramentas de compilação do Vis
 
 O script executa os testes e gera **dist/ViraFlecha.exe**. Para compilar sem testes, use `.\Compilar.cmd`. Para executar apenas a suíte, use `cargo test --release --locked`. A verificação opcional de compatibilidade usa arquivos externos em VF_FIXTURES e fica desativada por padrão.
 
-A biblioteca para Android ARM64 é experimental. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa NativeActivity e AAudio. Ainda falta validar em aparelho, incluindo gestos, teclado e acesso aos backups.
+O [projeto Android ARM64](android/README.md) é experimental e inclui prévias de celular e tablet, controles por toque e instruções de montagem. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa NativeActivity e AAudio. Ainda falta validar em aparelho, incluindo gestos, teclado e acesso aos backups.
 
 | Pasta | Conteúdo |
 | --- | --- |

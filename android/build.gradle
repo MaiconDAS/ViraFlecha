@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application' version '8.9.1'
+}
+
+def nativeDir = layout.buildDirectory.dir('rustJni').get().asFile
+android {
+    namespace 'com.maicondas.viraflecha'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1-dev'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets.main.jniLibs.srcDirs = [nativeDir]
+}
+
+def rustAndroid = tasks.register('rustAndroid', Exec) {
+    workingDir projectDir.parentFile
+    commandLine 'cargo', 'ndk', '-t', 'arm64-v8a', '-p', '26', '-o', nativeDir.absolutePath,
+                'build', '--locked', '--release', '--lib'
+}
+tasks.named('preBuild').configure { dependsOn rustAndroid }

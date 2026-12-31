@@ -107,15 +107,47 @@ pub struct View {
     pub enter: bool,
 }
 impl View {
+    pub fn portrait(&self) -> bool {
+        self.area.height() > self.area.width()
+    }
+    pub fn compact(&self) -> bool {
+        cfg!(target_os = "android")
+            || self.portrait()
+            || self.area.width() < 875.
+            || self.area.height() < 536.
+    }
+    pub fn touch_scale(&self) -> f32 {
+        let a = self.area;
+        if self.portrait() {
+            (a.width() / 360.).min(a.height() / 500.).min(1.5)
+        } else {
+            (a.width() / 600.).min(a.height() / 310.).min(1.45)
+        }
+    }
+    pub fn bars(&self) -> (f32, f32) {
+        if !self.compact() {
+            return (84. * self.k, 44. * self.k);
+        }
+        let k = self.touch_scale();
+        if self.portrait() {
+            (94. * k, 82. * k)
+        } else {
+            (56. * k, 52. * k)
+        }
+    }
+
     pub fn new(ui: &Ui, lang: usize, light: bool, now: f64) -> Self {
         let ctx = ui.ctx().clone();
         let area = ui.max_rect();
         let k = (area.width() / 875.)
             .min(area.height() / 536.)
-            .clamp(0.35, 1.75);
+            .clamp(0.05, 1.75);
         let (mouse, click, esc, enter) = ctx.input(|i| {
             (
-                i.pointer.interact_pos().unwrap_or(pos2(-100., -100.)),
+                i.pointer
+                    .interact_pos()
+                    .or_else(|| i.pointer.latest_pos())
+                    .unwrap_or(pos2(-100., -100.)),
                 i.pointer.primary_clicked(),
                 i.key_pressed(Key::Escape),
                 i.key_pressed(Key::Enter),

@@ -19,6 +19,10 @@ pub enum Page {
     Import,
 }
 pub struct App {
+    pub(crate) viewport_size: Vec2,
+    pub(crate) pan_start: Option<(Pos2, Pos2)>,
+    pub(crate) pinching: bool,
+    camera_dirty: bool,
     #[cfg(target_os = "android")]
     pub mobile: Option<android_activity::AndroidApp>,
     pub data: Profile,
@@ -64,6 +68,10 @@ impl App {
             Page::Home
         };
         Ok(Self {
+            viewport_size: Vec2::ZERO,
+            pan_start: None,
+            pinching: false,
+            camera_dirty: false,
             #[cfg(target_os = "android")]
             mobile: None,
             page: p,
@@ -110,6 +118,8 @@ impl App {
     }
     pub fn go(&mut self, page: Page) {
         self.press = None;
+        self.pan_start = None;
+        self.pinching = false;
         self.dragging = false;
         self.page = page;
         self.sound(3)
@@ -168,6 +178,8 @@ impl App {
             self.recent[slot] = id
         }
         self.press = None;
+        self.pan_start = None;
+        self.pinching = false;
         self.dragging = false;
         self.record = false;
         self.earned = false;
@@ -261,7 +273,23 @@ impl App {
                 self.game.s.pan = [0.; 2];
                 changed = true
             }
+            if input.events.iter().any(|e| {
+                matches!(
+                    e,
+                    eframe::egui::Event::Touch {
+                        phase: TouchPhase::Cancel,
+                        ..
+                    }
+                )
+            }) {
+                self.press = None;
+                self.pan_start = None;
+                self.pinching = false;
+                return;
+            }
             if let Some(mt) = input.multi_touch() {
+                self.pan_start = None;
+                self.pinching = true;
                 self.press = None;
                 let cam = Camera::new(v, &self.game);
                 cam.adjust(
@@ -273,12 +301,26 @@ impl App {
                 changed = true;
                 return;
             }
+            if self.pinching {
+                self.press = None;
+                self.pan_start = None;
+                self.pinching = input.pointer.primary_down();
+                return;
+            }
             let mut at = v.mouse;
             for event in &input.events {
                 let cam = Camera::new(v, &self.game);
                 match event {
                     eframe::egui::Event::PointerMoved(p) => {
                         at = *p;
+                        if let Some((start, last)) = self.pan_start {
+                            if p.distance(start) > 9. || last != start {
+                                self.press = None;
+                                cam.adjust(&mut self.game, *p, *p - last, 1.);
+                                self.pan_start = Some((start, *p));
+                                changed = true;
+                            }
+                        }
                         if let Some((_, _, origin)) = self.press {
                             if p.distance(origin) > 9. {
                                 self.press = None
@@ -297,13 +339,21 @@ impl App {
                         ..
                     } => {
                         if *pressed {
+                            self.pan_start = if v.compact() && cam.bounds.contains(*pos) {
+                                Some((*pos, *pos))
+                            } else {
+                                None
+                            };
                             self.press = cam.hit(&self.game, *pos).map(|i| (i, v.now, *pos))
-                        } else if let Some((i, time, start)) = self.press.take() {
-                            if v.now - time < 0.23
-                                && pos.distance(start) < 9.
-                                && cam.bounds.contains(*pos)
-                            {
-                                self.fire(i, v.now)
+                        } else {
+                            self.pan_start = None;
+                            if let Some((i, time, start)) = self.press.take() {
+                                if v.now - time < 0.23
+                                    && pos.distance(start) < 9.
+                                    && cam.bounds.contains(*pos)
+                                {
+                                    self.fire(i, v.now)
+                                }
                             }
                         }
                     }
@@ -324,7 +374,9 @@ impl App {
                 }
             }
         });
-        if changed {
+        self.camera_dirty |= changed;
+        if self.camera_dirty && !self.pinching && !self.dragging && self.pan_start.is_none() {
+            self.camera_dirty = false;
             self.snapshot();
             self.persist()
         }
@@ -369,7 +421,14 @@ impl App {
             guide,
             &preview,
         );
-        let (quit, grid) = self.hud(v, hover, guide, preview.len());
+        let (quit, grid, reset) = self.hud(v, hover, guide, preview.len());
+        if live && reset && !self.pinching {
+            self.game.s.pan = [0.; 2];
+            self.game.s.zoom = 1.;
+            self.snapshot();
+            self.persist();
+            v.ctx.request_repaint();
+        }
         if live && grid {
             self.data.pref[7] ^= 1;
             self.sound(3);
@@ -659,7 +718,44 @@ impl eframe::App for App {
         }
         ctx.request_repaint_after(Duration::from_secs(1));
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
-            let v = View::new(ui, self.data.pref[8], self.data.pref[0] != 0, now);
+            let mut v = View::new(ui, self.data.pref[8], self.data.pref[0] != 0, now);
+            #[cfg(target_os = "android")]
+            if let Some(app) = &self.mobile {
+                let r = app.content_rect();
+                let p = ctx.pixels_per_point();
+                let safe = v.area.intersect(Rect::from_min_max(
+                    pos2(r.left as f32, r.top as f32) / p,
+                    pos2(r.right as f32, r.bottom as f32) / p,
+                ));
+                if safe.width() > 160. && safe.height() > 160. {
+                    v.area = safe;
+                }
+            }
+            if v.area.width() < 40. || v.area.height() < 40. {
+                return;
+            }
+            if self.viewport_size != v.area.size() {
+                self.press = None;
+                self.pan_start = None;
+                self.dragging = false;
+                self.pinching = false;
+                self.viewport_size = v.area.size();
+                v.click = false;
+            }
+            if v.compact() {
+                let (w, h) = match self.page {
+                    Page::Home if v.portrait() => (374., 580.),
+                    Page::Map if v.portrait() => (378., 616.),
+                    Page::Home => (760., 486.),
+                    Page::Name => (506., 392.),
+                    Page::Free => (520., 474.),
+                    Page::Settings => (634., 525.),
+                    Page::Play | Page::Confirm => (588., 396.),
+                    Page::Resume | Page::Import => (590., 465.),
+                    _ => (860., 530.),
+                };
+                v.k = (v.area.width() / w).min(v.area.height() / h).min(1.65);
+            }
             v.fill(v.area, v.bg, 0.);
             if matches!(self.page, Page::Play | Page::Confirm) {
                 self.gameplay(&v)

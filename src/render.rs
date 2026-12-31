@@ -1,56 +1,94 @@
 use crate::{engine::*, view::*};
 use eframe::egui::*;
+// Keep the puzzle, saves and pan vector in canonical board coordinates.
+// Only the projection turns clockwise on narrow playfields.
 pub struct Camera {
     pub bounds: Rect,
     pub cell: f32,
-    pub origin: Pos2,
-    pub center: Pos2,
-    pub w: i32,
+    origin: Pos2,
+    center: Pos2,
+    w: i32,
+    turned: bool,
+}
+fn project(v: Vec2, turned: bool) -> Vec2 {
+    if turned {
+        vec2(-v.y, v.x)
+    } else {
+        v
+    }
+}
+fn inverse(v: Vec2, turned: bool) -> Vec2 {
+    if turned {
+        vec2(v.y, -v.x)
+    } else {
+        v
+    }
 }
 impl Camera {
     pub fn new(v: &View, g: &Game) -> Self {
+        let (top, bottom) = v.bars();
         let mut bounds = v.area;
-        bounds.min.y += 84. * v.k;
-        bounds.max.y -= 44. * v.k;
-        let cell = ((bounds.width() - 26. * v.k) / g.b.w as f32)
-            .min((bounds.height() - 15. * v.k) / g.b.h as f32)
-            * g.s.zoom;
+        bounds.min.y += top;
+        bounds.max.y -= bottom;
+        Self::fit(
+            bounds,
+            v.portrait(),
+            g,
+            if v.compact() {
+                8. * v.touch_scale()
+            } else {
+                10. * v.k
+            },
+        )
+    }
+    fn fit(bounds: Rect, portrait: bool, g: &Game, margin: f32) -> Self {
+        let size = vec2(g.b.w as f32, g.b.h as f32);
+        let turned = portrait == (size.x > size.y);
+        let space = (bounds.size() - Vec2::splat(2. * margin)).max(Vec2::splat(1.));
+        let span = inverse(space, turned).abs();
+        let cell = (span.x / size.x).min(span.y / size.y) * g.s.zoom;
         let center = bounds.center();
-        let origin = center
-            + cell
-                * vec2(
-                    g.s.pan[0] - (g.b.w - 1) as f32 / 2.,
-                    g.s.pan[1] - (g.b.h - 1) as f32 / 2.,
-                );
+        let origin =
+            center + project(Vec2::from(g.s.pan) - (size - Vec2::splat(1.)) * 0.5, turned) * cell;
         Self {
             bounds,
             cell,
             origin,
             center,
             w: g.b.w,
+            turned,
         }
     }
     pub fn point(&self, j: i32) -> Pos2 {
-        self.origin + self.cell * vec2((j % self.w) as f32, (j / self.w) as f32)
+        self.origin
+            + project(vec2((j % self.w) as f32, (j / self.w) as f32), self.turned) * self.cell
+    }
+    fn coords(&self, p: Pos2) -> Vec2 {
+        inverse((p - self.origin) / self.cell, self.turned)
     }
     pub fn hit(&self, g: &Game, p: Pos2) -> Option<usize> {
         if !self.bounds.contains(p) {
             return None;
         }
-        let u = (p - self.origin) / self.cell;
+        let u = self.coords(p);
         g.b.hit(&g.s, u.x, u.y)
     }
     pub fn adjust(&self, g: &mut Game, p: Pos2, delta: Vec2, zoom: f32) {
+        if !zoom.is_finite() || zoom <= 0. || !delta.is_finite() || !p.is_finite() {
+            return;
+        }
         let z = (g.s.zoom * zoom).clamp(0.5, 5.);
         let ratio = z / g.s.zoom;
+        // p is the current midpoint, p - delta is its previous position.
+        let travel = inverse(
+            (delta * ratio + (p - self.center) * (1. - ratio)) / (self.cell * ratio),
+            self.turned,
+        );
+        let size = vec2(g.b.w as f32, g.b.h as f32);
+        let span = inverse(self.bounds.size(), self.turned).abs() / (self.cell * ratio);
+        let limit = (size * 0.5 + span * 0.25).min(size * 0.5 + Vec2::splat(2.));
+        g.s.pan = (Vec2::from(g.s.pan) + travel).clamp(-limit, limit).into();
         g.s.zoom = z;
-        let travel = (delta + (p - self.center) * (1. - ratio)) / (self.cell * ratio);
-        let limit = vec2(g.b.w as f32, g.b.h as f32) * 0.5
-            + self.bounds.size() / (self.cell * ratio) * 0.25;
-        g.s.pan = [
-            (g.s.pan[0] + travel.x).clamp(-limit.x, limit.x),
-            (g.s.pan[1] + travel.y).clamp(-limit.y, limit.y),
-        ];
     }
 }
 fn shaft(p: &Painter, pts: &[Pos2], s: f32, c: C, width: f32, style: usize) {
@@ -253,6 +291,7 @@ pub fn paint(
         } else {
             vec2(0., q.d.signum() as f32)
         };
+        let d = project(d, cam.turned);
         let head = cam.point(q.path[0]);
         let n = q.path.len() - 1;
         let hot = hover == Some(i) && !gone;
@@ -479,5 +518,77 @@ fn power_flash(v: &View, p: &Painter, origin: Pos2, d: Vec2, cell: f32, t: f32, 
             }
         }
         _ => {}
+    }
+}
+#[cfg(test)]
+mod camera_tests {
+    use super::*;
+    fn area(w: f32, h: f32) -> Rect {
+        Rect::from_min_size(pos2(8., 44.), vec2(w, h))
+    }
+    #[test]
+    fn rotated_board_hit_tests() {
+        for (slot, id) in [
+            (0, 1),
+            (0, 10),
+            (0, 1723),
+            (0, 2000),
+            (1, 1),
+            (2, 1500),
+            (3, 631),
+        ] {
+            let g = Game::new(slot, id, if slot == 0 { tier(id) } else { 6 }, None, 0.);
+            for size in [
+                area(320., 410.),
+                area(390., 662.),
+                area(768., 804.),
+                area(840., 268.),
+                area(1024., 610.),
+                area(1920., 920.),
+            ] {
+                let cam = Camera::fit(size, size.height() > size.width(), &g, 8.);
+                assert_eq!(cam.turned, size.height() > size.width());
+                for (i, p) in g.b.pieces.iter().enumerate() {
+                    for &j in &p.path {
+                        let xy = cam.point(j);
+                        assert!(size.contains(xy));
+                        assert_eq!(cam.hit(&g, xy), Some(i), "slot {slot} map {id} at {j}");
+                    }
+                    let dir = (cam.point(p.path[0]) - cam.point(p.path[1])) / cam.cell;
+                    let d = if p.d.abs() == 1 {
+                        vec2(p.d as f32, 0.)
+                    } else {
+                        vec2(0., p.d.signum() as f32)
+                    };
+                    assert!((dir - project(d, cam.turned)).length() < 0.001);
+                }
+            }
+        }
+    }
+    #[test]
+    fn simultaneous_pan_zoom_and_rotate() {
+        let mut g = Game::new(0, 1, 0, None, 0.);
+        g.play(0, 5.).unwrap();
+        let snapshot = g.s.cells.clone();
+        for size in [area(390., 650.), area(780., 300.), area(768., 850.)] {
+            let cam = Camera::fit(size, size.height() > size.width(), &g, 8.);
+            let origin = size.center() + vec2(33., -21.);
+            let delta = vec2(-15., 17.);
+            let anchor = cam.coords(origin);
+            cam.adjust(&mut g, origin + delta, delta, 1.4);
+            let after = Camera::fit(size, size.height() > size.width(), &g, 8.);
+            assert!((after.coords(origin + delta) - anchor).length() < 0.001);
+            let rotated = Camera::fit(
+                area(size.height(), size.width()),
+                size.width() > size.height(),
+                &g,
+                8.,
+            );
+            assert!(
+                (after.coords(size.center()) - rotated.coords(rotated.center)).length() < 0.001
+            );
+            assert_eq!(snapshot, g.s.cells);
+            assert_eq!(g.s.turns, 1);
+        }
     }
 }
