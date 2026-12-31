@@ -8,7 +8,13 @@
 
 ## Android em teste
 
-Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.2-dev usa uma assinatura de teste e inclui tema automático e progresso local. [Veja os gestos e as prévias para celular e tablet](android/README.md).
+Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.3-dev usa uma assinatura de teste e inclui tema automático e progresso local. [Veja os gestos e as prévias para celular e tablet](android/README.md).
+
+Em **Configurações → Celular**, ajuste a vibração, a tela cheia e o lado dos controles. Toque em **+ 100%** para ampliar de acordo com o tamanho das células. Toque novamente para voltar à visão geral.
+
+## Combo visual
+
+A partir do terceiro acerto seguido, o rodapé mostra o combo. Cada toque válido conta uma vez, mesmo quando libera várias flechas. Uma colisão ou uma pausa de mais de 1,6 segundo encerra a sequência. As instruções de poderes e de rota têm prioridade. O efeito é visual e não altera a pontuação.
 
 ## Primeira partida no Windows
 

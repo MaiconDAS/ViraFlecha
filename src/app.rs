@@ -21,10 +21,13 @@ pub enum Page {
     Import,
 }
 pub struct App {
+    pub streak: crate::streak::Streak,
     pub(crate) viewport_size: Vec2,
     pub(crate) pan_start: Option<(Pos2, Pos2)>,
     pub(crate) pinching: bool,
     camera_dirty: bool,
+    #[cfg(target_os = "android")]
+    pub device: crate::device::Device,
     #[cfg(target_os = "android")]
     pub mobile: Option<android_activity::AndroidApp>,
     pub data: Profile,
@@ -77,12 +80,15 @@ impl App {
             Page::Home
         };
         Ok(Self {
+            streak: Default::default(),
             viewport_size: Vec2::ZERO,
             pan_start: None,
             pinching: false,
             camera_dirty: false,
             #[cfg(target_os = "android")]
             mobile: None,
+            #[cfg(target_os = "android")]
+            device: Default::default(),
             page: p,
             back: Page::Home,
             name_parent: p,
@@ -193,6 +199,7 @@ impl App {
         self.record = false;
         self.earned = false;
         self.last = self.since.elapsed().as_secs_f64();
+        self.streak = Default::default();
         self.game = Game::new(slot, id, t, saved, self.last);
         self.page = Page::Play;
         if self.game.intro > 0. && self.game.lesson == 0 {
@@ -209,7 +216,7 @@ impl App {
             self.data.runs[2 * g.slot] = Some(g.s.clone())
         }
     }
-    fn leave(&mut self) {
+    pub(crate) fn leave(&mut self) {
         self.snapshot();
         self.persist();
         self.preview = Board::load(0, self.data.level, tier(self.data.level));
@@ -224,6 +231,22 @@ impl App {
         let Some(e) = self.game.play(i, now) else {
             return;
         };
+        self.streak.tap(now, !e.collision);
+        #[cfg(target_os = "android")]
+        if !self.device.silent {
+            if let Some(a) = &self.mobile {
+                crate::device::action(
+                    a,
+                    if e.collision {
+                        4
+                    } else if e.power {
+                        5
+                    } else {
+                        3
+                    },
+                );
+            }
+        }
         let slot = self.game.slot;
         let s = &self.game.s;
         if e.collision {
@@ -415,8 +438,11 @@ impl App {
             .press
             .filter(|(_, t, _)| v.now - *t >= 0.23 && g.s.picks == 0)
             .map(|x| x.0);
-        if self.press.is_some() {
-            v.ctx.request_repaint_after(Duration::from_millis(20))
+        if let Some((_, time, _)) = self.press {
+            let wait = time + 0.23 - v.now;
+            if wait > 0. {
+                v.ctx.request_repaint_after(Duration::from_secs_f64(wait))
+            }
         }
         let preview = hover.map_or_else(Vec::new, |i| g.b.targets(&g.s, i));
         paint(
@@ -432,8 +458,16 @@ impl App {
         );
         let (quit, grid, reset) = self.hud(v, hover, guide, preview.len());
         if live && reset && !self.pinching {
-            self.game.s.pan = [0.; 2];
-            self.game.s.zoom = 1.;
+            if cfg!(target_os = "android")
+                && (self.game.s.zoom - 1.).abs() < 0.01
+                && self.game.s.pan == [0.; 2]
+            {
+                let factor = (25. * v.touch_scale() / cam.cell).clamp(1.5, 5.);
+                cam.adjust(&mut self.game, cam.bounds.center(), Vec2::ZERO, factor);
+            } else {
+                self.game.s.pan = [0.; 2];
+                self.game.s.zoom = 1.;
+            }
             self.snapshot();
             self.persist();
             v.ctx.request_repaint();
@@ -716,16 +750,28 @@ impl eframe::App for App {
                 self.persist()
             }
         }
+        #[cfg(target_os = "android")]
+        if focused != self.active {
+            if !focused {
+                self.pan_start = None;
+                self.pinching = false;
+                self.streak = Default::default();
+                self.delayed.clear();
+            }
+            self.audio.focus(focused);
+        }
         self.active = focused;
         self.last = now;
         while !self.delayed.is_empty() && self.delayed[0].0 <= now {
             let (_, id) = self.delayed.remove(0);
             self.sound(id)
         }
-        if !self.delayed.is_empty() {
-            ctx.request_repaint()
+        if let Some(next) = self.delayed.first() {
+            ctx.request_repaint_after(Duration::from_secs_f64((next.0 - now).max(0.)));
         }
-        ctx.request_repaint_after(Duration::from_secs(1));
+        if focused {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
             #[cfg(not(target_os = "android"))]
             let light = self.data.pref[0] != 0;
@@ -751,6 +797,8 @@ impl eframe::App for App {
                     v.area = safe;
                 }
             }
+            #[cfg(target_os = "android")]
+            self.device_back(&mut v);
             if v.area.width() < 40. || v.area.height() < 40. {
                 return;
             }
@@ -771,6 +819,7 @@ impl eframe::App for App {
                     Page::Theme => (364., 420.),
                     Page::Name => (506., 392.),
                     Page::Free => (520., 474.),
+                    Page::Settings if cfg!(target_os = "android") && v.portrait() => (634., 846.),
                     Page::Settings => (634., 525.),
                     Page::Play | Page::Confirm => (588., 396.),
                     Page::Resume | Page::Import => (590., 465.),

@@ -209,13 +209,21 @@ impl App {
             )
         };
         let width = a.width() - 565. * k;
-        v.text(
-            pos2(a.left() + 145. * k + width / 2., y),
-            width,
-            14. * k,
-            if s.picks > 0 { v.power(4) } else { v.ink },
-            status,
-        );
+        if s.picks > 0
+            || guide.is_some()
+            || hover.is_some_and(|i| g.b.pieces[i].power > 0)
+            || !self
+                .streak
+                .paint(v, pos2(a.left() + 145. * k + width / 2., y), width, k)
+        {
+            v.text(
+                pos2(a.left() + 145. * k + width / 2., y),
+                width,
+                14. * k,
+                if s.picks > 0 { v.power(4) } else { v.ink },
+                status,
+            );
+        }
         let extra = if hover.is_some_and(|i| g.b.pieces[i].power == 1) {
             format!("{} +{targets}", v.t("bonus"))
         } else {
@@ -1002,18 +1010,55 @@ impl App {
         );
     }
     fn settings(&mut self, v: &View) {
-        v.panel(616., 504.);
-        v.label(0., -229., 420., 23., v.fg, v.t("settings"));
+        let tall = cfg!(target_os = "android") && v.portrait();
+        v.panel(616., if tall { 820. } else { 504. });
+        v.label(
+            0.,
+            if tall { -360. } else { -229. },
+            420.,
+            if tall { 32. } else { 23. },
+            v.fg,
+            v.t("settings"),
+        );
         let mobile = cfg!(target_os = "android");
-        let tabs =
-            &["general", "style", "trails", "language", "backup"][..if mobile { 4 } else { 5 }];
+        let tabs = [
+            "general",
+            "style",
+            "trails",
+            "language",
+            if mobile { "device" } else { "backup" },
+        ];
         let step = 565. / tabs.len() as f32;
         for (i, key) in tabs.iter().enumerate() {
             if v.button(
-                (i as f32 - (tabs.len() - 1) as f32 / 2.) * step,
-                -181.,
-                step - 5.,
-                39.,
+                if tall {
+                    if i < 3 {
+                        (i as f32 - 1.) * 190.
+                    } else {
+                        (i as f32 - 3.5) * 285.
+                    }
+                } else {
+                    (i as f32 - 2.) * step
+                },
+                if tall {
+                    if i < 3 {
+                        -283.
+                    } else {
+                        -204.
+                    }
+                } else {
+                    -181.
+                },
+                if tall {
+                    if i < 3 {
+                        180.
+                    } else {
+                        275.
+                    }
+                } else {
+                    step - 5.
+                },
+                if tall { 70. } else { 39. },
                 v.t(key),
                 i == self.tab,
             ) {
@@ -1021,7 +1066,16 @@ impl App {
                 self.sound(3)
             }
         }
-        if v.esc || v.button(0., 190., 208., 43., v.t("back"), false) {
+        if v.esc
+            || v.button(
+                0.,
+                if tall { 326. } else { 190. },
+                if tall { 450. } else { 208. },
+                if tall { 74. } else { 43. },
+                v.t("back"),
+                false,
+            )
+        {
             self.go(Page::Home);
             return;
         }
@@ -1141,6 +1195,8 @@ impl App {
                     }
                 }
             }
+            #[cfg(target_os = "android")]
+            4 => self.device_settings(v),
             _ => {
                 v.label(0., -112., 496., 24., v.fg, &self.data.name);
                 v.label(

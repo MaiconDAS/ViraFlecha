@@ -174,23 +174,42 @@ impl App {
             v.t("hold").to_string()
         };
         let y = h - 26.;
-        v.text(
-            if tall {
-                at(w / 2., h - 65.)
-            } else {
-                at(w / 2., y)
-            },
-            if tall {
-                a.width() - 24. * k
-            } else {
-                a.width() - 360. * k
-            },
-            13. * k,
-            if s.picks > 0 { v.power(4) } else { v.ink },
-            status,
-        );
+        #[cfg(target_os = "android")]
+        let hand = self.device.hand;
+        #[cfg(not(target_os = "android"))]
+        let hand = 0usize;
+        let one = hand != 0;
+        let status_x = if tall {
+            w / 2.
+        } else if hand == 1 {
+            (w + 318.) / 2.
+        } else if hand == 2 {
+            (w - 318.) / 2.
+        } else {
+            w / 2. + 55.
+        };
+        let status_pos = at(status_x, if tall { h - 65. } else { y });
+        let status_w = if tall {
+            a.width() - 24. * k
+        } else {
+            a.width() - 360. * k
+        };
+        if s.picks > 0
+            || guide.is_some()
+            || hover.is_some_and(|i| g.b.pieces[i].power != 0)
+            || g.left > g.budget()
+            || !self.streak.paint(v, status_pos, status_w, k)
+        {
+            v.text(
+                status_pos,
+                status_w,
+                13. * k,
+                if s.picks > 0 { v.power(4) } else { v.ink },
+                status,
+            );
+        }
         let button = |x: f32, title: &str, on: bool| {
-            let r = Rect::from_center_size(at(x, y), vec2(99., 44.) * k);
+            let r = Rect::from_center_size(at(x, y), vec2(if one { 80. } else { 99. }, 48.) * k);
             let hot = v.hot(r);
             v.fill(
                 r.shrink(2. * k),
@@ -205,18 +224,37 @@ impl App {
             );
             v.text(
                 r.center(),
-                88. * k,
+                if one { 74. } else { 88. } * k,
                 15. * k,
                 if on { v.bg } else { v.fg },
                 title,
             );
             hot && v.click
         };
-        let quit = button(58., v.t("exit"), false);
-        let grid = button(w - 58., v.t("grid"), self.data.pref[7] != 0);
+        let x = |offset: f32| if hand == 2 { w - offset } else { offset };
+        let quit = button(if one { x(216.) } else { 58. }, v.t("exit"), false);
+        let grid = button(
+            if one { x(132.) } else { w - 58. },
+            v.t("grid"),
+            self.data.pref[7] != 0,
+        );
         let reset = button(
-            if tall { w / 2. } else { 170. },
-            &format!("⟲  {:.0}%", s.zoom * 100.),
+            if one {
+                x(48.)
+            } else if tall {
+                w / 2.
+            } else {
+                170.
+            },
+            &format!(
+                "{}  {:.0}%",
+                if cfg!(target_os = "android") && (s.zoom - 1.).abs() < 0.01 && s.pan == [0.; 2] {
+                    "+"
+                } else {
+                    "⟲"
+                },
+                s.zoom * 100.
+            ),
             false,
         );
         (quit, grid, reset)

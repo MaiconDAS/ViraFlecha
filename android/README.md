@@ -6,6 +6,8 @@ Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo 
 
 Na primeira abertura, escolha Automático para acompanhar o Android, Claro ou Escuro. Perfis existentes mantêm a escolha anterior. Altere em Configurações → Geral. O progresso é local. O APK não oferece backup manual nem sincronização de conta. Instale a atualização sem desinstalar a versão anterior.
 
+A aba Celular controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
+
 ## Prévias simuladas no Windows
 
 [Início](../docs/android/inicio.png) · [Capítulos](../docs/android/mapa.png) · [Celular em pé](../docs/android/celular.png) · [Celular deitado](../docs/android/celular-horizontal.png) · [Tablet em pé](../docs/android/tablet.png) · [Tablet deitado](../docs/android/tablet-horizontal.png) · [Fase 2000](../docs/android/chefe.png)

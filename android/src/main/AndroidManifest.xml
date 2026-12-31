@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="ViraFlecha" android:icon="@drawable/launcher" android:hasCode="false"
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="ViraFlecha" android:icon="@drawable/launcher" android:enableOnBackInvokedCallback="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name="android.app.NativeActivity"
+        <activity android:name="com.maicondas.viraflecha.GameActivity"
             android:exported="true" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|density|uiMode">
             <meta-data android:name="android.app.lib_name" android:value="viraflecha" />

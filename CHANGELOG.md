@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Windows 4.2.0 e Android 0.3-dev
+
+- Combo visual de acertos no rodapé nas duas plataformas.
+- Android com resposta tátil, Voltar, modo imersivo, controles para uma mão e zoom conforme a densidade do tabuleiro.
+- O áudio pausa ao perder foco no Android. Menos atualizações ao segurar uma flecha e ao aguardar sons de colisão.
+
 ## Android 0.2-dev
 
 O tema automático acompanha o aparelho por padrão em novos perfis. As opções Claro e Escuro permanecem disponíveis. O APK salva o progresso localmente e deixa de exibir os controles de backup do Windows.

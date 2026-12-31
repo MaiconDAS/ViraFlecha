@@ -232,6 +232,15 @@ mod native {
                 _stream: output,
             }
         }
+        pub fn focus(&mut self, active: bool) {
+            if let Some(stream) = self._stream.as_mut() {
+                if active {
+                    let _ = stream.request_start();
+                } else {
+                    let _ = stream.request_pause();
+                }
+            }
+        }
         pub fn send(&self, id: usize, gain: f32) {
             let _ = self.tx.try_send((id, gain));
         }

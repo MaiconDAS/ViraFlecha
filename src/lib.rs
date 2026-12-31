@@ -1,10 +1,13 @@
-﻿mod app;
+mod app;
 mod audio;
+#[cfg(target_os = "android")]
+mod device;
 pub mod engine;
 mod menu;
 mod mobile;
 mod render;
 pub mod save;
+mod streak;
 mod trails;
 mod view;
 pub use app::App;
@@ -33,6 +36,7 @@ pub fn android_main(app: android_activity::AndroidApp) {
                 game.focus = false;
             }
             game.mobile = Some(app);
+            game.init_device(&cc.egui_ctx);
             Ok(Box::new(game))
         }),
     );
