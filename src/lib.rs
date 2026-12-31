@@ -26,6 +26,11 @@ pub fn android_main(app: android_activity::AndroidApp) {
         opts,
         Box::new(move |cc| {
             let mut game = App::new(cc, root, folder)?;
+            // A native keyboard may be unavailable on first launch.
+            if game.editing.is_empty() {
+                game.editing = "Jogador".into();
+                game.focus = false;
+            }
             game.mobile = Some(app);
             Ok(Box::new(game))
         }),

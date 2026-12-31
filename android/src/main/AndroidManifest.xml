@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="ViraFlecha" android:hasCode="false"
+    <application android:label="ViraFlecha" android:icon="@drawable/launcher" android:hasCode="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name="android.app.NativeActivity"
             android:exported="true" android:resizeableActivity="true"

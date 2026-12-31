@@ -15,3 +15,7 @@ Fluxo-campanha100.txt*
 /android/.idea/
 /android/build/
 /android/local.properties
+*.apk
+*.jks
+*.keystore
+*.idsig
