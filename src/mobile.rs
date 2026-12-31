@@ -2,7 +2,48 @@
 use crate::{app::*, engine::*, view::*};
 use eframe::egui::*;
 
+pub const SYSTEM_THEME: usize = 2;
+#[cfg(any(test, target_os = "android"))]
+pub fn theme_light(choice: usize, night: impl FnOnce() -> bool) -> bool {
+    match choice {
+        SYSTEM_THEME => !night(),
+        1 => true,
+        _ => false,
+    }
+}
 impl App {
+    #[cfg(target_os = "android")]
+    pub fn choose_theme(&mut self, v: &View) {
+        v.panel(340., 396.);
+        v.mark(v.pt(0., -152.), 44. * v.k);
+        v.label(0., -100., 312., 22., v.fg, v.t("chooseTheme"));
+        let choice = self.data.pref[0];
+        let selected = if v.button(
+            0.,
+            -40.,
+            288.,
+            52.,
+            v.t("automatic"),
+            choice == SYSTEM_THEME,
+        ) {
+            Some(SYSTEM_THEME)
+        } else if v.button(-74., 53., 140., 52., v.t("light"), choice == 1) {
+            Some(1)
+        } else if v.button(74., 53., 140., 52., v.t("dark"), choice == 0) {
+            Some(0)
+        } else {
+            None
+        };
+        v.label(0., 3., 288., 14., v.muted, v.t("deviceTheme"));
+        if let Some(value) = selected {
+            self.data.pref[0] = value;
+            v.ctx.request_repaint();
+        }
+        if v.button(0., 144., 288., 52., v.t("continue"), true) {
+            self.go(Page::Name);
+        }
+    }
+
     pub fn touch_hud(
         &self,
         v: &View,
@@ -403,5 +444,27 @@ impl App {
         } else if v.button(0., 260., 302., 42., v.t("back"), false) || v.esc {
             self.go(Page::Home)
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn auto_tracks_system_and_manual_is_fixed() {
+        for night in [true, false] {
+            assert_eq!(theme_light(SYSTEM_THEME, || night), !night);
+            assert!(theme_light(1, || night));
+            assert!(!theme_light(0, || night));
+        }
+    }
+    #[test]
+    fn mobile_theme_survives_save() {
+        let mut p = crate::save::Profile::default();
+        p.name = "Teste".into();
+        p.pref[0] = SYSTEM_THEME;
+        assert_eq!(
+            crate::save::Profile::decode(&p.encode()).unwrap().pref[0],
+            SYSTEM_THEME
+        );
     }
 }

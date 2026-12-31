@@ -257,6 +257,8 @@ impl App {
         }
         match self.page {
             Page::Home => self.home(v),
+            #[cfg(target_os = "android")]
+            Page::Theme => self.choose_theme(v),
             Page::Name => self.identify(ui, v),
             Page::Settings => self.settings(v),
             Page::Free => self.free(v),
@@ -458,7 +460,10 @@ impl App {
             self.data.name = self.editing.trim().into();
             self.persist();
             self.go(if fresh { Page::Home } else { Page::Profile });
-        } else if fresh && v.button(0., 137., 408., 39., v.t("importSave"), false) {
+        } else if !cfg!(target_os = "android")
+            && fresh
+            && v.button(0., 137., 408., 39., v.t("importSave"), false)
+        {
             self.import(v)
         } else if !fresh && (v.esc || v.button(0., 137., 408., 39., v.t("back"), false)) {
             self.go(Page::Profile)
@@ -999,14 +1004,15 @@ impl App {
     fn settings(&mut self, v: &View) {
         v.panel(616., 504.);
         v.label(0., -229., 420., 23., v.fg, v.t("settings"));
-        for (i, key) in ["general", "style", "trails", "language", "backup"]
-            .iter()
-            .enumerate()
-        {
+        let mobile = cfg!(target_os = "android");
+        let tabs =
+            &["general", "style", "trails", "language", "backup"][..if mobile { 4 } else { 5 }];
+        let step = 565. / tabs.len() as f32;
+        for (i, key) in tabs.iter().enumerate() {
             if v.button(
-                -226. + i as f32 * 113.,
+                (i as f32 - (tabs.len() - 1) as f32 / 2.) * step,
                 -181.,
-                108.,
+                step - 5.,
                 39.,
                 v.t(key),
                 i == self.tab,
@@ -1022,16 +1028,23 @@ impl App {
         match self.tab {
             0 => {
                 v.label(-106., -138., 200., 15., v.muted, v.t("theme"));
-                for (i, key) in ["light", "dark"].iter().enumerate() {
+                let themes = &[
+                    ("light", 1),
+                    ("dark", 0),
+                    ("automatic", crate::mobile::SYSTEM_THEME),
+                ][..if mobile { 3 } else { 2 }];
+                let width = 420. / themes.len() as f32;
+                for (i, &(key, value)) in themes.iter().enumerate() {
                     if v.button(
-                        -105. + 210. * i as f32,
+                        (i as f32 - (themes.len() - 1) as f32 / 2.) * width,
                         -92.,
-                        200.,
+                        width - 10.,
                         48.,
                         v.t(key),
-                        v.light == (i == 0),
+                        self.data.pref[0] == value,
                     ) {
-                        self.data.pref[0] = 1 - i;
+                        self.data.pref[0] = value;
+                        v.ctx.request_repaint();
                         self.persist();
                         self.sound(3)
                     }

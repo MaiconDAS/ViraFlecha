@@ -7,6 +7,8 @@ use std::{
 #[derive(Copy, Clone, PartialEq)]
 pub enum Page {
     Home,
+    #[cfg(target_os = "android")]
+    Theme,
     Name,
     Free,
     Map,
@@ -63,7 +65,14 @@ impl App {
         let (store, data) = Store::open(root)?;
         let level = data.level;
         let p = if data.name.is_empty() {
-            Page::Name
+            #[cfg(target_os = "android")]
+            {
+                Page::Theme
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                Page::Name
+            }
         } else {
             Page::Home
         };
@@ -718,7 +727,18 @@ impl eframe::App for App {
         }
         ctx.request_repaint_after(Duration::from_secs(1));
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
-            let mut v = View::new(ui, self.data.pref[8], self.data.pref[0] != 0, now);
+            #[cfg(not(target_os = "android"))]
+            let light = self.data.pref[0] != 0;
+            #[cfg(target_os = "android")]
+            let light = crate::mobile::theme_light(self.data.pref[0], || {
+                self.mobile.as_ref().is_some_and(|app| {
+                    matches!(
+                        app.config().ui_mode_night(),
+                        ndk::configuration::UiModeNight::Yes
+                    )
+                })
+            });
+            let mut v = View::new(ui, self.data.pref[8], light, now);
             #[cfg(target_os = "android")]
             if let Some(app) = &self.mobile {
                 let r = app.content_rect();
@@ -747,6 +767,8 @@ impl eframe::App for App {
                     Page::Home if v.portrait() => (374., 580.),
                     Page::Map if v.portrait() => (378., 616.),
                     Page::Home => (760., 486.),
+                    #[cfg(target_os = "android")]
+                    Page::Theme => (364., 420.),
                     Page::Name => (506., 392.),
                     Page::Free => (520., 474.),
                     Page::Settings => (634., 525.),

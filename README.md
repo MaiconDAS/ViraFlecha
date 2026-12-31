@@ -8,7 +8,7 @@
 
 ## Android em teste
 
-Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.1-dev usa uma assinatura de teste e ainda aguarda validação em aparelho físico. [Veja os gestos e as prévias para celular e tablet](android/README.md).
+Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.2-dev usa uma assinatura de teste e inclui tema automático e progresso local. [Veja os gestos e as prévias para celular e tablet](android/README.md).
 
 ## Primeira partida no Windows
 

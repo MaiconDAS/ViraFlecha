@@ -1,4 +1,7 @@
 ﻿{
+ "automatic": ["Automático","Automatic","自动","स्वचालित","Automático","تلقائي","Automatique","স্বয়ংক্রিয়","Otomatis","خودکار"],
+ "chooseTheme": ["Qual tema você prefere?","Which theme do you prefer?","你喜欢哪种主题？","आपको कौन सी थीम पसंद है?","¿Qué tema prefieres?","أي مظهر تفضّل؟","Quel thème préférez-vous ?","আপনি কোন থিম পছন্দ করেন?","Tema mana yang Anda sukai?","آپ کو کون سی تھیم پسند ہے؟"],
+ "deviceTheme": ["Usar o tema do dispositivo","Use device theme","跟随系统主题","डिवाइस की थीम इस्तेमाल करें","Usar el tema del dispositivo","استخدام مظهر الجهاز","Suivre le thème de l’appareil","ডিভাইসের থিম ব্যবহার করুন","Ikuti tema perangkat","آلے کی تھیم استعمال کریں"],
  "ruby": [
   "Rubi",
   "Ruby",

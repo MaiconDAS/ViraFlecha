@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Android 0.2-dev
+
+O tema automático acompanha o aparelho por padrão em novos perfis. As opções Claro e Escuro permanecem disponíveis. O APK salva o progresso localmente e deixa de exibir os controles de backup do Windows.
+
 ## Android 0.1-dev e Windows 4.1.2
 
 Primeiro APK de teste ARM64 com rotação do tabuleiro, controles por toque e menus adaptados. O executável público do Windows permanece idêntico ao da versão 4.1.2.

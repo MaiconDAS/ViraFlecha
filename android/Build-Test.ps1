@@ -29,7 +29,7 @@ try {
     (Get-Content "$source/AndroidManifest.xml" -Raw).Replace('<manifest ', '<manifest package="com.maicondas.viraflecha" ') |
         Set-Content AndroidManifest.xml -Encoding utf8NoBOM
     & "$tools/aapt2.exe" compile --dir "$source/res" -o res.zip
-    & "$tools/aapt2.exe" link -I "$env:ANDROID_HOME/platforms/android-35/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 --version-code 1 --version-name 0.1-dev -o base.apk res.zip
+    & "$tools/aapt2.exe" link -I "$env:ANDROID_HOME/platforms/android-35/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 --version-code 2 --version-name 0.2-dev -o base.apk res.zip
     jar uf0M base.apk "$abi/libviraflecha.so"
     & "$tools/zipalign.exe" -f -P 16 4 base.apk aligned.apk
     $keys = "$env:USERPROFILE/.android"
