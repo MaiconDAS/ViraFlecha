@@ -4,6 +4,20 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
+const HOLD_SECONDS: f64 = 0.23;
+const PAN_SLOP: f32 = 12.;
+// The mouse often starts travelling to the next target before button-up.
+// Keep the down target, but reject deliberate drags and never retarget on release.
+fn within_tap(compact: bool, elapsed: f64, distance: f32) -> bool {
+    let radius = if compact {
+        PAN_SLOP
+    } else if elapsed < 0.16 {
+        96.
+    } else {
+        16.
+    };
+    distance <= radius
+}
 #[derive(Copy, Clone, PartialEq)]
 pub enum Page {
     Extras,
@@ -386,15 +400,15 @@ impl App {
                     eframe::egui::Event::PointerMoved(p) => {
                         at = *p;
                         if let Some((start, last)) = self.pan_start {
-                            if p.distance(start) > 9. || last != start {
+                            if p.distance(start) > PAN_SLOP || last != start {
                                 self.press = None;
                                 cam.adjust(&mut self.game, *p, *p - last, 1.);
                                 self.pan_start = Some((start, *p));
                                 changed = true;
                             }
                         }
-                        if let Some((_, _, origin)) = self.press {
-                            if p.distance(origin) > 9. {
+                        if let Some((_, since, origin)) = self.press {
+                            if !within_tap(v.compact(), v.now - since, p.distance(origin)) {
                                 self.press = None
                             }
                         }
@@ -420,8 +434,8 @@ impl App {
                         } else {
                             self.pan_start = None;
                             if let Some((i, time, start)) = self.press.take() {
-                                if v.now - time < 0.23
-                                    && pos.distance(start) < 9.
+                                if v.now - time < HOLD_SECONDS
+                                    && within_tap(v.compact(), v.now - time, pos.distance(start))
                                     && cam.bounds.contains(*pos)
                                 {
                                     self.fire(i, v.now)
@@ -476,10 +490,10 @@ impl App {
         }
         let guide = self
             .press
-            .filter(|(_, t, _)| v.now - *t >= 0.23 && g.s.picks == 0)
+            .filter(|(_, t, _)| v.now - *t >= HOLD_SECONDS && g.s.picks == 0)
             .map(|x| x.0);
         if let Some((_, time, _)) = self.press {
-            let wait = time + 0.23 - v.now;
+            let wait = time + HOLD_SECONDS - v.now;
             if wait > 0. {
                 v.ctx.request_repaint_after(Duration::from_secs_f64(wait))
             }
@@ -967,4 +981,18 @@ impl eframe::App for App {
             self.persist()
         }
     }
+}
+#[test]
+fn rapid_mouse_sequence_preserves_down_targets() {
+    let mut g = Game::new(0, 1, 0, None, 0.);
+    let n = g.left;
+    for (i, drift) in [0., 27., 52.].into_iter().enumerate() {
+        assert!(within_tap(false, 0.062, drift));
+        assert!(!g.play(i, 1.).unwrap().collision);
+    }
+    assert_eq!(g.left, n - 3);
+    assert_eq!(g.s.turns, 3);
+    assert!(!within_tap(true, 0.06, 27.));
+    assert!(!within_tap(false, 0.18, 52.));
+    assert!(!within_tap(false, 0.07, 150.));
 }

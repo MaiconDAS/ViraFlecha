@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Windows 5.0.1 e Android 0.8-dev
+
+- O contador de jogadas fica vermelho e em negrito enquanto houver mais flechas que jogadas. O mapa mostra o limite em vez dos bônus necessários.
+- Cliques rápidos preservam o alvo inicial durante o deslocamento do mouse. Pequenos movimentos no toque têm tolerância própria.
+- Segurar para consultar a rota e arrastar o mapa continuam disponíveis. O progresso da 5.0.0 é mantido.
+
 ## Windows 5.0.0 e Android 0.7-dev
 
 **Mudança incompatível** — o primeiro início apaga o perfil local anterior sem backup. Somente cópias VFS2 são aceitas.

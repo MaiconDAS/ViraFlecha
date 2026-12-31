@@ -238,6 +238,36 @@ impl View {
     pub fn label(&self, x: f32, y: f32, w: f32, size: f32, c: C, s: impl ToString) {
         self.text(self.pt(x, y), w * self.k, size * self.k, c, s)
     }
+    pub fn counter(&self, pos: Pos2, w: f32, size: f32, color: C, n: usize, warning: bool) {
+        if !warning {
+            self.text(
+                pos,
+                w,
+                size,
+                color,
+                if n == usize::MAX {
+                    "∞".to_owned()
+                } else {
+                    n.to_string()
+                },
+            );
+            return;
+        }
+        let font = FontId::new(size * 1.1, FontFamily::Name("bold".into()));
+        let text = n.to_string();
+        let width = self
+            .p
+            .layout_no_wrap(text.clone(), font.clone(), self.red)
+            .size()
+            .x;
+        self.fill(
+            Rect::from_center_size(pos, vec2((width + size * 0.9).min(w), size * 1.45)),
+            self.red.gamma_multiply(0.13),
+            8.,
+        );
+        self.p
+            .text(pos, Align2::CENTER_CENTER, text, font, self.red);
+    }
     pub fn text(&self, pos: Pos2, w: f32, size: f32, c: C, s: impl ToString) {
         let s = s.to_string();
         if s.is_empty() {

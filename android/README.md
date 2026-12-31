@@ -1,6 +1,6 @@
 # Android ARM64 · prévia de desenvolvimento
 
-**APK 0.7-dev (código 7)**. Ao abrir pela primeira vez, o jogo apaga os dados locais da campanha anterior sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
+**APK 0.8-dev (código 8)**. Mantém o progresso da 5.0.0 e tolera pequenos movimentos do dedo ao tocar. Atualizações diretas de versões anteriores à 5.0 apagam o perfil antigo sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
 
 A câmera gira a representação do mapa quando a janela muda entre retrato e paisagem. A fase, o ponto de foco e as coordenadas do progresso permanecem no sistema original. Os controles usam a área disponível fora das barras do sistema.
 

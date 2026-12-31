@@ -106,24 +106,16 @@ impl App {
             )
         }
         for (dx, n, color, title) in [
-            (
-                196.,
-                g.budget(),
-                if g.budget() < 10 { v.red } else { v.fg },
-                "moves",
-            ),
+            (196., g.budget(), v.fg, "moves"),
             (79., g.left, v.mint, "arrows"),
         ] {
-            v.text(
+            v.counter(
                 right(dx, 29.),
                 100. * k,
                 23. * k,
                 color,
-                if n == usize::MAX {
-                    "∞".to_owned()
-                } else {
-                    n.to_string()
-                },
+                n,
+                title == "moves" && g.short_on_moves(),
             );
             v.text(
                 right(dx, 56.),
@@ -241,7 +233,7 @@ impl App {
         let extra = if hover.is_some_and(|i| g.b.pieces[i].power == 1) {
             format!("{} +{targets}", v.t("bonus"))
         } else {
-            format!("{}  {}", v.t("need"), g.left.saturating_sub(g.budget()))
+            String::new()
         };
         v.text(
             pos2(a.right() - 330. * k, y),
@@ -769,7 +761,7 @@ impl App {
         }
         let id = self.chosen;
         let a = METRICS[id - 1];
-        for (i, key) in ["rating", "layers", "need", "plans", "decisions", "ties"]
+        for (i, key) in ["rating", "layers", "moves", "plans", "decisions", "ties"]
             .iter()
             .enumerate()
         {
@@ -780,7 +772,11 @@ impl App {
                 120.,
                 19.,
                 v.ink,
-                format!("{}{}", a[2 + i], ["/100", "", "", "/32", "%", "%"][i]),
+                format!(
+                    "{}{}",
+                    if i == 2 { a[8] - a[4] } else { a[2 + i] },
+                    ["/100", "", "", "/32", "%", "%"][i]
+                ),
             );
             v.label(x, 119., 119., 13., v.muted, v.t(key));
         }

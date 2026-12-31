@@ -42,7 +42,7 @@ A partir do terceiro acerto seguido, o rodapé mostra o combo. Cada toque válid
 
 | Controle | Ação |
 | --- | --- |
-| Clique curto | Solta a seta selecionada em qualquer ponto do traço |
+| Clique curto | Solta a seta sob o cursor no início do clique, mesmo se o mouse já estiver se movendo para a próxima |
 | Segurar o botão esquerdo | Mostra a saída ou o primeiro obstáculo. Soltar encerra a consulta |
 | Roda do mouse | Zoom de 50% a 500% em torno do cursor |
 | Pressionar a roda e arrastar | Move o tabuleiro em qualquer zoom, mesmo a 50% |
@@ -123,6 +123,8 @@ Uma camada reúne as setas que poderiam sair juntas depois que todas as camadas 
 Cada mapa começa com duas ou três saídas em cantos distintos. Há uma solução verificada a partir de cada saída.
 
 Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de esgotar o limite. As retiradas automáticas economizam jogadas.
+
+Quando restam menos jogadas do que setas, o número de **jogadas fica vermelho e em negrito**. Com 20 setas e 17 jogadas, por exemplo, uma laranja que leve três brancas junto deixa 16 setas e 16 jogadas. Nesse momento o alerta desaparece.
 
 - **Brancas** seguem a direção da ponta. Uma saída livre pode abrir outras rotas.
 - **Vermelhas** já custaram uma vida. Elas saem automaticamente assim que todos os obstáculos à frente desaparecem. Repetir a colisão na mesma seta não custa outra vida.

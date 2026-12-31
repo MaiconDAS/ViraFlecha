@@ -118,24 +118,16 @@ impl App {
             v.text(at(heart + 97., y), 46. * k, 17. * k, v.power(5), "×2");
         }
         for (x, n, label, color) in [
-            (
-                w - 136.,
-                g.budget(),
-                "moves",
-                if g.budget() < 10 { v.red } else { v.fg },
-            ),
+            (w - 136., g.budget(), "moves", v.fg),
             (w - 47., g.left, "arrows", v.mint),
         ] {
-            v.text(
+            v.counter(
                 at(x, 16.),
                 82. * k,
                 18. * k,
                 color,
-                if n == usize::MAX {
-                    "∞".to_owned()
-                } else {
-                    n.to_string()
-                },
+                n,
+                label == "moves" && g.short_on_moves(),
             );
             v.text(
                 at(x, 34.),
@@ -182,8 +174,6 @@ impl App {
             } else {
                 v.t(&format!("skill{}", g.b.pieces[i].power)).to_owned()
             }
-        } else if g.left > g.budget() {
-            format!("{}  {}", v.t("need"), g.left - g.budget())
         } else {
             v.t("hold").to_string()
         };
@@ -211,7 +201,6 @@ impl App {
         if s.picks > 0
             || guide.is_some()
             || hover.is_some_and(|i| g.b.pieces[i].power != 0)
-            || g.left > g.budget()
             || !self.streak.paint(v, status_pos, status_w, k)
         {
             v.text(
@@ -480,7 +469,13 @@ impl App {
             300.,
             14.,
             v.muted,
-            format!("{} {}   •   {} {}", a[3], v.t("layers"), v.t("need"), a[4]),
+            format!(
+                "{} {}   •   {} {}",
+                a[3],
+                v.t("layers"),
+                v.t("moves"),
+                a[8] - a[4]
+            ),
         );
         if v.button(
             0.,

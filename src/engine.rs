@@ -378,6 +378,9 @@ impl Game {
             self.s.budget(mode(self.slot))
         }
     }
+    pub fn short_on_moves(&self) -> bool {
+        self.budget() < self.left
+    }
     pub fn exhausted(&self) -> bool {
         self.left > 0 && self.s.picks == 0 && self.budget() == 0
     }
@@ -491,4 +494,20 @@ impl Game {
         }
         Some(e)
     }
+}
+#[test]
+fn warning_tracks_actual_deficit() {
+    let mut g = Game::new(0, 1, 0, None, 0.);
+    assert!(!g.short_on_moves());
+    g.left = 7;
+    g.s.turns = g.s.cells.len() - 7;
+    assert!(!g.short_on_moves());
+    g.s.turns += 1;
+    assert!(g.short_on_moves());
+    g.left -= 1;
+    assert!(!g.short_on_moves());
+    g.slot = ZEN;
+    g.left = 90;
+    assert!(!g.short_on_moves());
+    assert!(Game::new(0, 2000, 6, None, 0.).short_on_moves());
 }
