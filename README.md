@@ -1,12 +1,16 @@
 # ViraFlecha
 
-**2.000 fases de campanha e 4.500 mapas livres para Windows.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
+**2.000 fases de campanha e 4.500 mapas livres para Windows e Android.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
 
-[Baixar para Windows](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) · [Versões](https://github.com/MaiconDAS/ViraFlecha/releases) · [Relatar um problema](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
+[Baixar para Windows](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) · [Android ARM64 · APK de teste](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.apk) · [Versões](https://github.com/MaiconDAS/ViraFlecha/releases) · [Relatar um problema](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
 
 ![Fase 1.723 no tema escuro](docs/escuro.png)
 
-## Primeira partida
+## Android em teste
+
+Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.1-dev usa uma assinatura de teste e ainda aguarda validação em aparelho físico. [Veja os gestos e as prévias para celular e tablet](android/README.md).
+
+## Primeira partida no Windows
 
 1. Baixe o arquivo **ViraFlecha.exe** em [Releases](https://github.com/MaiconDAS/ViraFlecha/releases/latest). Para jogar, basta o executável.
 2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. A versão 4.0 dispensa o .NET e não tem assinatura digital.

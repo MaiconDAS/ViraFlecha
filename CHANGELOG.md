@@ -1,4 +1,8 @@
-﻿# Histórico de versões
+# Histórico de versões
+
+## Android 0.1-dev e Windows 4.1.2
+
+Primeiro APK de teste ARM64 com rotação do tabuleiro, controles por toque e menus adaptados. O executável público do Windows permanece idêntico ao da versão 4.1.2.
 
 ## 4.1.2
 
