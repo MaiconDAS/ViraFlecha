@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Windows 4.2.2 e Android 0.5-dev
+
+Atualização de manutenção com 13 dependências do Cargo.lock, revisão dos avisos de terceiros e instruções para instalar, atualizar e testar o jogo nas duas plataformas. As regras e o formato dos perfis foram preservados.
+
 ## Windows 4.2.1 e Android 0.4-dev
 
 O combo dura 4 segundos desde o último acerto. Uma linha discreta sob o contador mostra quanto tempo resta e volta a encher a cada acerto.

@@ -1,4 +1,4 @@
-﻿# Termos dos recursos do ViraFlecha
+# Termos dos recursos do ViraFlecha
 
 © 2026 MaiconDAS. Todos os direitos aplicáveis reservados.
 
@@ -8,9 +8,9 @@ A [licença MIT](LICENSE) cobre o código-fonte, os scripts, a automação, o c�
 | --- | --- |
 | Campanha e dados de referência | assets/Limits.bin, assets/Strategy.csv, assets/Fases.bin, assets/Livre.bin, tests/rotas.gz e docs/validacao.csv |
 | Efeitos sonoros | assets/Efeitos.bin |
-| Identidade visual e imagens | assets/ViraFlecha.ico, logotipo e capturas em docs |
+| Identidade visual e imagens | assets/ViraFlecha.ico, android/src/main/res/drawable-nodpi/launcher.png, logotipo e capturas em docs |
 
-É permitido jogar, compilar localmente para uso pessoal, executar testes e compartilhar gratuitamente o executável oficial completo e inalterado. Ao compartilhar, preserve a identificação do projeto e, sempre que possível, inclua o link da página de versões.
+É permitido jogar, compilar localmente para uso pessoal, executar testes e compartilhar gratuitamente os executáveis oficiais completos e inalterados (EXE para Windows e APK para Android). Ao compartilhar, preserve a identificação do projeto e, sempre que possível, inclua o link da página de versões.
 
 Outros usos dos recursos, incluindo a redistribuição avulsa, a incorporação em outro produto ou a exploração comercial, dependem de autorização do titular, salvo quando já permitidos por lei ou pelos termos aplicáveis do GitHub.
 

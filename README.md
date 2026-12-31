@@ -1,14 +1,19 @@
 # ViraFlecha
 
-**2.000 fases de campanha e 4.500 mapas livres para Windows e Android.** Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou cadastro.
+**2.000 fases de campanha, 200 chefões e 4.500 mapas livres.** ViraFlecha é um jogo de lógica em Rust para Windows e Android. Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou conta online. O nome do jogador e o progresso ficam no dispositivo.
 
-[Baixar para Windows](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) · [Android ARM64 · APK de teste](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.apk) · [Versões](https://github.com/MaiconDAS/ViraFlecha/releases) · [Relatar um problema](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
+| Plataforma | Download oficial | Instalação |
+| --- | --- | --- |
+| Windows x64 | [ViraFlecha.exe](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.exe) | Execute diretamente, sem instalador. |
+| Android 8+ ARM64 | [ViraFlecha.apk](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/ViraFlecha.apk) | APK de teste. Para atualizar, instale sobre a versão anterior. |
+
+[Notas da versão](https://github.com/MaiconDAS/ViraFlecha/releases/latest) · [Verificação SHA-256](https://github.com/MaiconDAS/ViraFlecha/releases/latest/download/SHA256SUMS.txt) · [Relatar falha](https://github.com/MaiconDAS/ViraFlecha/issues/new/choose)
 
 ![Fase 1.723 no tema escuro](docs/escuro.png)
 
 ## Android em teste
 
-Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. A versão 0.4-dev usa uma assinatura de teste e inclui tema automático e progresso local. [Veja os gestos e as prévias para celular e tablet](android/README.md).
+Baixe **ViraFlecha.apk** no celular ou tablet ARM64 com Android 8 ou posterior. Abra o arquivo para instalar. Na primeira abertura, escolha entre Automático, Claro e Escuro. Automático acompanha o tema do dispositivo. [Veja os gestos e as prévias para celular e tablet](android/README.md).
 
 Em **Configurações → Celular**, ajuste a vibração, a tela cheia e o lado dos controles. Toque em **+ 100%** para ampliar de acordo com o tamanho das células. Toque novamente para voltar à visão geral.
 
@@ -19,7 +24,7 @@ A partir do terceiro acerto seguido, o rodapé mostra o combo. Cada toque válid
 ## Primeira partida no Windows
 
 1. Baixe o arquivo **ViraFlecha.exe** em [Releases](https://github.com/MaiconDAS/ViraFlecha/releases/latest). Para jogar, basta o executável.
-2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. A versão 4.0 dispensa o .NET e não tem assinatura digital.
+2. Abra o jogo em um PC com Windows x64 e suporte gráfico ao wgpu. O executável dispensa o .NET e não tem assinatura digital.
 3. Escolha um nome de até 24 caracteres ou restaure um backup existente. Clique em **Iniciar campanha** ou escolha **Modo livre**. Siga a direção da ponta até a borda. Se outra peça cruzar a trajetória, libere o caminho primeiro.
 
 | Controle | Ação |
@@ -34,7 +39,7 @@ A partir do terceiro acerto seguido, o rodapé mostra o combo. Cada toque válid
 
 ## Personalização
 
-Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e ajuste o som. Em **Flechas**, selecione uma das dez opções iniciais ou uma das cinco recompensas. O desenho não altera o alcance dos cliques. A aba **Idioma** permite trocar entre português, inglês, chinês simplificado, hindi, espanhol, árabe, francês, bengali, indonésio e urdu. As escolhas ficam salvas neste perfil do Windows.
+Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e ajuste o som. Em **Flechas**, selecione uma das dez opções iniciais ou uma das cinco recompensas. O desenho não altera o alcance dos cliques. A aba **Idioma** permite trocar entre português, inglês, chinês simplificado, hindi, espanhol, árabe, francês, bengali, indonésio e urdu. As escolhas ficam salvas no perfil local.
 
 ### Rastros e efeitos
 
@@ -42,7 +47,7 @@ Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e
 
 Cada poder ganhou uma animação própria. As brancas liberadas pela laranja recebem uma marca temporária. Escudo, cura e multiplicador também aparecem no painel da partida. Nenhum efeito altera as regras ou exige esperar para jogar.
 
-A versão 4.1 lê os saves anteriores. Para voltar à 4.0 ou exportar um backup para a 3.3, selecione Orvalho antes de fechar o jogo ou gerar a cópia. As versões antigas não entendem a preferência extra dos demais estilos, inclusive Sem rastro.
+As versões a partir da 4.1 leem os saves anteriores. Para voltar à 4.0 ou exportar um backup para a 3.3, selecione Orvalho antes de fechar o jogo ou gerar a cópia. As versões antigas não entendem a preferência extra dos demais estilos, inclusive Sem rastro.
 
 ![Estilos de rastro e fases de desbloqueio](docs/rastros.png)
 
@@ -50,9 +55,9 @@ A versão 4.1 lê os saves anteriores. Para voltar à 4.0 ou exportar um backup 
 
 Cada um dos 200 capítulos tem nove fases comuns e um chefão. A quantidade de setas nas fases comuns cresce linearmente de 180 até 452, com arredondamento. O chefão multiplica a quantidade da fase anterior por 2, por 2,25 nas fases múltiplas de 50 ou por 2,5 nas múltiplas de 100. As fases 1.000 e 2.000 usam 3 e 4 vezes, respectivamente. Vale somente o maior multiplicador.
 
-A tela de conclusão mostra tempo, erros, jogadas e maior combo. Vencer sem erros rende três estrelas, com um ou dois erros rende duas e com três ou mais rende uma. O tempo começa após a apresentação e continua ao voltar ao checkpoint.
+A tela de conclusão mostra tempo, erros, jogadas e o maior número de setas retiradas em uma jogada. O combo visual mede acertos consecutivos separadamente. Vencer sem erros rende três estrelas, com um ou dois erros rende duas e com três ou mais rende uma. O tempo começa após a apresentação e continua ao voltar ao checkpoint.
 
-Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. As vitórias contam a partir desta versão. Ao importar progresso antigo, o jogo mantém o número da fase até o limite de 2.000.
+Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. O desbloqueio usa as vitórias registradas no perfil. Ao importar progresso antigo, o jogo mantém o número da fase até o limite de 2.000.
 
 ## Mapa e perfil
 
@@ -68,7 +73,7 @@ Abra [laboratorio.html](docs/laboratorio.html) no navegador após baixar o arqui
 
 ## Flechas especiais
 
-As fases 1 a 9 começam apenas com brancas. Cada poder estreia em um chefão e permanece disponível nas fases seguintes. Ao começar uma fase de estreia, clique em **Entendi** ou pressione Enter ou Espaço. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
+As fases 1 a 9 começam apenas com brancas. Cada poder estreia em um chefão e permanece disponível nas fases seguintes. Ao começar uma fase de estreia, selecione **Entendi** ou pressione Enter. A contagem de tempo fica pausada durante o aviso. Passe o mouse sobre uma especial para rever seu efeito.
 
 | Fase | Flecha | Efeito |
 | --- | --- | --- |
@@ -116,7 +121,7 @@ Na campanha, **Próximo** abre a próxima fase e **Sair** retorna ao menu. A fas
 
 </details>
 
-## Perfil e backup
+## Perfil e backup no Windows
 
 O nome aparece no menu. Em **Perfil**, clique no lápis para alterá-lo sem perder as estatísticas. Há um perfil por usuário do Windows. A bandeirinha na metade da barra de progresso muda de cor quando o jogo grava o checkpoint.
 
@@ -127,14 +132,14 @@ O nome aparece no menu. Em **Perfil**, clique no lápis para alterá-lo sem perd
 
 ## Dados locais
 
-O jogo não envia estatísticas pela rede. Cada perfil do Windows tem seus próprios arquivos em %LOCALAPPDATA%. Os nomes antigos foram mantidos para preservar o progresso entre versões.
+O jogo não envia estatísticas pela rede. No Android, o perfil fica no armazenamento interno do aplicativo. O APK não oferece exportação manual nem sincronização. Desinstalar o aplicativo ou limpar os dados pode apagar o progresso. Cada perfil do Windows tem seus próprios arquivos em %LOCALAPPDATA%. Os nomes antigos foram mantidos para preservar o progresso entre versões.
 
 | Arquivo | Conteúdo |
 | --- | --- |
 | Fluxo-campanha100.txt | Número da fase desbloqueada |
 | Fluxo-campanha100.txt.viraflecha | Tema, histórico de vitórias, maior combo, volume, silêncio e grade |
 
-O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. O sufixo `.name` guarda o nome. Para migrar, use o menu de backup. Compartilhar só o executável não transfere seu histórico.
+O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. O sufixo `.name` guarda o nome. Para migrar entre PCs, use o menu de backup. Compartilhar só o executável não transfere seu histórico.
 
 ## Estudo da campanha
 
@@ -150,11 +155,12 @@ Instale o Rust estável x64 no Windows com as ferramentas de compilação do Vis
 
 O script executa os testes e gera **dist/ViraFlecha.exe**. Para compilar sem testes, use `.\Compilar.cmd`. Para executar apenas a suíte, use `cargo test --release --locked`. A verificação opcional de compatibilidade usa arquivos externos em VF_FIXTURES e fica desativada por padrão.
 
-O [projeto Android ARM64](android/README.md) é experimental e inclui prévias de celular e tablet, controles por toque e instruções de montagem. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa NativeActivity e AAudio. Ainda falta validar em aparelho, incluindo gestos, teclado e acesso aos backups.
+O [projeto Android ARM64](android/README.md) é experimental e inclui prévias de celular e tablet, controles por toque e instruções de montagem. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa Rust, uma atividade Java baseada em NativeActivity, JNI e áudio AAudio. Para gerar o APK, execute `pwsh -File android/Build-Test.ps1` com o ambiente descrito no guia Android.
 
 | Pasta | Conteúdo |
 | --- | --- |
 | src | Rust, regras em engine.rs, interface egui, renderização wgpu, áudio e perfis |
+| android | Interface nativa, manifesto, recursos e empacotamento ARM64 |
 | assets | Campanha, efeitos e ícone incorporados ao executável |
 | tests | Validação de rotas e dados de referência |
 | docs | Capturas e [relatório por fase](docs/validacao.csv) |
@@ -169,7 +175,7 @@ A verificação histórica da campanha base executa **606.098 jogadas** com o b�
 
 ## Licença e créditos
 
-Consulte também os [avisos de terceiros para Windows](THIRD_PARTY.txt).
+Consulte os avisos de terceiros para [Windows](THIRD_PARTY.txt) e [Android](android/THIRD_PARTY.txt).
 
 O [código é distribuído sob a licença MIT](LICENSE). A campanha, as rotas, os sons, o ícone, o logotipo e as imagens têm [termos próprios](ASSETS.md). A licença do código não concede direitos sobre a marca ViraFlecha.
 

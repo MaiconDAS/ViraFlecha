@@ -2,11 +2,11 @@
 
 A câmera gira a representação do mapa quando a janela muda entre retrato e paisagem. A fase, o ponto de foco e as coordenadas do progresso permanecem no sistema original. Os controles usam a área disponível fora das barras do sistema.
 
-Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo para deslocar o mapa ou use dois dedos para aproximar e afastar. Toque no percentual para centralizar e voltar a 100%.
+Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo para deslocar o mapa ou use dois dedos para aproximar e afastar. Com o mapa centralizado em 100%, toque no percentual para ampliar conforme o tamanho das células. Toque outra vez para centralizar e voltar a 100%.
 
 Na primeira abertura, escolha Automático para acompanhar o Android, Claro ou Escuro. Perfis existentes mantêm a escolha anterior. Altere em Configurações → Geral. O progresso é local. O APK não oferece backup manual nem sincronização de conta. Instale a atualização sem desinstalar a versão anterior.
 
-A aba Celular controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
+Em **Configurações**, a aba **Celular** controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
 
 ## Prévias simuladas no Windows
 
@@ -28,4 +28,4 @@ cargo install cargo-ndk --locked
 gradle -p android assembleDebug
 ~~~
 
-Procure o APK em android/build/outputs/apk/debug. O caminho Gradle e a execução em aparelho ainda precisam de validação. Verifique tema automático, teclado no cadastro, barras e recortes da tela, áudio, toque e pinça. Gire durante uma partida ampliada e confira foco, contador, vidas e checkpoint. Teste também o retorno do segundo plano e a tela dividida.
+Procure o APK em android/build/outputs/apk/debug. A montagem por Gradle é alternativa e precisa de validação. A primeira versão do APK foi testada em um Galaxy S21. Repita os testes ao atualizar a versão. Verifique vibração, Voltar, modo de uma mão, tela cheia, tema automático, teclado no cadastro, barras e recortes da tela, áudio, toque e pinça. Gire durante uma partida ampliada e confira foco, contador, vidas e checkpoint. Teste também o retorno do segundo plano e a tela dividida.

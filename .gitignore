@@ -19,3 +19,7 @@ Fluxo-campanha100.txt*
 *.jks
 *.keystore
 *.idsig
+*.vfsave
+*.aab
+*.apks
+/android/.kotlin/

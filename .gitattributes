@@ -1,6 +1,9 @@
 * text=auto
 *.cmd text eol=crlf
-*.cs text eol=crlf
+*.rs text eol=lf
+*.java text eol=lf
+*.gradle text eol=lf
+*.yml text eol=lf
 *.md text eol=lf
 *.bin binary
 *.ico binary

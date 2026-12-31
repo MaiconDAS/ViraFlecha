@@ -1,15 +1,26 @@
-name: Campanha
+name: ViraFlecha
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compilar e resolver as 10.000 fases
+      - run: cargo fmt --check
+      - name: Compilar e testar os 6.500 mapas
         shell: cmd
         run: Compilar.cmd test
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add aarch64-linux-android
+      - name: Verificar biblioteca Rust para Android ARM64
+        run: cargo check --locked --lib --target aarch64-linux-android
