@@ -92,6 +92,7 @@ pub fn fonts(ctx: &Context) {
 }
 pub struct View {
     pub ctx: Context,
+    pub quality: crate::performance::Quality,
     pub reduced: bool,
     pub symbols: bool,
     pub p: Painter,
@@ -175,6 +176,7 @@ impl View {
         };
         let [bg, panel, tile, soft, fg, ink, muted, mint, red, orange] = palette.map(rgb);
         Self {
+            quality: crate::performance::Quality::Native,
             reduced: false,
             symbols: false,
             ctx,

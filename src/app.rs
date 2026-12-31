@@ -1,4 +1,4 @@
-use crate::{audio::Audio, engine::*, render::*, save::*, view::*};
+﻿use crate::{audio::Audio, engine::*, render::*, save::*, view::*};
 use eframe::egui::*;
 use std::{
     path::PathBuf,
@@ -652,7 +652,7 @@ impl App {
             return;
         }
         if !v.reduced && age < 3.3 {
-            for i in 0..if g.boss() { 140 } else { 85 } {
+            for i in 0..v.quality.particles(if g.boss() { 140 } else { 85 }) {
                 let y = ((age - 0.55) as f32 * (0.53 + (i % 7) as f32 * 0.04)
                     - (i % 13) as f32 / 16.)
                     * v.area.height();
@@ -862,8 +862,13 @@ impl eframe::App for App {
         if let Some(next) = self.delayed.first() {
             ctx.request_repaint_after(Duration::from_secs_f64((next.0 - now).max(0.)));
         }
-        if focused {
-            ctx.request_repaint_after(Duration::from_secs(1));
+        if focused && self.page == Page::Play && self.game.end.is_none() && self.game.lesson == 0 {
+            ctx.request_repaint_after(Duration::from_secs(4));
+        } else if focused && self.page == Page::Extras && self.tab == 0 {
+            ctx.request_repaint_after(Duration::from_secs(30));
+        }
+        if focused && now < self.until {
+            ctx.request_repaint_after(Duration::from_secs_f64(self.until - now));
         }
         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
             #[cfg(not(target_os = "android"))]
@@ -880,6 +885,7 @@ impl eframe::App for App {
             let mut v = View::new(ui, self.data.pref[8], light, now);
             #[cfg(target_os = "android")]
             if let Some(app) = &self.mobile {
+                v.quality = self.device.quality;
                 let r = app.content_rect();
                 let p = ctx.pixels_per_point();
                 let safe = v.area.intersect(Rect::from_min_max(
@@ -974,6 +980,14 @@ impl eframe::App for App {
                 );
             }
         });
+        // Process input and audio before pacing presentation. Native relies on vsync.
+        #[cfg(target_os = "android")]
+        if focused && !ctx.will_discard() {
+            let wait = self.device.pacer.delay(self.device.quality, Instant::now());
+            if !wait.is_zero() {
+                std::thread::sleep(wait);
+            }
+        }
     }
     fn on_exit(&mut self) {
         if matches!(self.page, Page::Play | Page::Confirm) {

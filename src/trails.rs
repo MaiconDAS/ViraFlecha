@@ -55,6 +55,7 @@ pub fn draw(
     p: &Painter,
     i: usize,
     light: bool,
+    quality: crate::performance::Quality,
     cell: f32,
     travel: f32,
     opacity: f32,
@@ -67,10 +68,10 @@ pub fn draw(
     let scale = cell.clamp(9., 34.);
     let length = (if i == 1 { 3.4 } else { 4.2 }) * scale / cell;
     // Constant cost per moving arrow, independent of map size and zoom.
-    let count = match i {
+    let count = quality.samples(match i {
         2 | 4 | 5 | 8 => 10,
         _ => 26,
-    };
+    });
     for k in 0..count {
         let u = k as f32 / count as f32;
         let t = travel - u * length;
@@ -193,6 +194,7 @@ impl App {
                 &v.p,
                 i,
                 v.light,
+                v.quality,
                 16. * v.k,
                 5.,
                 if locked && !hot { 0.85 } else { 1. },

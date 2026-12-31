@@ -1,4 +1,4 @@
-mod app;
+﻿mod app;
 mod audio;
 #[cfg(target_os = "android")]
 mod device;
@@ -6,6 +6,7 @@ pub mod engine;
 mod extras;
 mod menu;
 mod mobile;
+mod performance;
 mod render;
 pub mod save;
 mod streak;

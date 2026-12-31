@@ -1,6 +1,6 @@
 # Android ARM64 · prévia de desenvolvimento
 
-**APK 0.8-dev (código 8)**. Mantém o progresso da 5.0.0 e tolera pequenos movimentos do dedo ao tocar. Atualizações diretas de versões anteriores à 5.0 apagam o perfil antigo sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
+**APK 0.9-dev (código 9)**. Mantém o progresso da 5.0.0 e tolera pequenos movimentos do dedo ao tocar. Atualizações diretas de versões anteriores à 5.0 apagam o perfil antigo sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
 
 A câmera gira a representação do mapa quando a janela muda entre retrato e paisagem. A fase, o ponto de foco e as coordenadas do progresso permanecem no sistema original. Os controles usam a área disponível fora das barras do sistema.
 
@@ -9,6 +9,18 @@ Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo 
 Na primeira abertura, escolha Automático para acompanhar o Android, Claro ou Escuro. Perfis existentes mantêm a escolha anterior. Altere em Configurações → Geral. O progresso é local. O APK não oferece backup manual nem sincronização de conta. Instale a atualização sem desinstalar a versão anterior.
 
 Em **Configurações**, a aba **Celular** controla vibração, tela cheia e posição dos comandos. A vibração respeita as preferências do Android. Voltar abre a confirmação de saída durante a partida e minimiza o jogo na tela inicial. A atividade Java estende NativeActivity e encaminha Voltar para o Rust via JNI. O script inclui as classes no APK com javac e D8.
+
+## Desempenho
+
+Em **Configurações → Celular**, escolha o perfil. A preferência fica no aparelho. A primeira abertura usa Equilibrado e preserva vibração, posição dos botões e tela cheia da versão anterior.
+
+| Perfil | Quadros durante animações | Efeitos |
+| --- | --- | --- |
+| Econômico | Até 30 FPS | Menos partículas e amostras de rastro, menu sem movimento de fundo |
+| Equilibrado | Até 60 FPS | Partículas intermediárias e rastros completos |
+| Fluidez máxima | Maior taxa disponível na resolução atual | Efeitos completos |
+
+O Android pode restringir a taxa por configuração do sistema, temperatura ou bateria. O jogo não força quadros contínuos em cenas paradas. Para comparar os perfis, mantenha a mesma fase e o mesmo zoom e repita os mesmos gestos em retrato e paisagem.
 
 ## Atualização do APK
 

@@ -74,6 +74,8 @@ impl Snap {
 }
 pub struct Piece {
     pub path: Vec<i32>,
+    pub bounds: [i32; 4],
+    pub corners: Vec<i32>,
     pub d: i32,
     pub power: u8,
     pub blockers: Vec<(usize, usize)>,
@@ -135,7 +137,21 @@ impl Board {
                 }
             }
             longest = longest.max(path.len());
+            let mut bounds = [w, h, 0, 0];
+            let mut corners = Vec::new();
+            for (i, &cell) in path.iter().enumerate() {
+                let (x, y) = (cell % w, cell / w);
+                bounds[0] = bounds[0].min(x);
+                bounds[1] = bounds[1].min(y);
+                bounds[2] = bounds[2].max(x);
+                bounds[3] = bounds[3].max(y);
+                if i == 0 || i + 1 == path.len() || cell - path[i - 1] != path[i + 1] - cell {
+                    corners.push(cell);
+                }
+            }
             pieces.push(Piece {
+                bounds,
+                corners,
                 power: u8::from(t > 0 && flags & 128 != 0),
                 d: path[0] - path[1],
                 path,

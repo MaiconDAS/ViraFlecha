@@ -1,4 +1,5 @@
-﻿use crate::{app::*, view::View};
+use crate::performance::{Pacer, Quality};
+use crate::{app::*, view::View};
 use jni::{
     objects::{JObject, JValue},
     JavaVM,
@@ -43,6 +44,8 @@ pub struct Device {
     pub silent: bool,
     pub bars: bool,
     pub hand: usize,
+    pub quality: Quality,
+    pub pacer: Pacer,
 }
 impl App {
     pub fn init_device(&mut self, ctx: &eframe::egui::Context) {
@@ -53,15 +56,18 @@ impl App {
         let Some(app) = &self.mobile else { return };
         if let Some(p) = app.internal_data_path() {
             if let Ok(b) = std::fs::read(p.join("device.v5")) {
-                if let [silent, bars, hand] = b[..] {
+                if let [silent, bars, hand, ..] = b[..] {
                     self.device = Device {
                         silent: silent != 0,
                         bars: bars != 0,
                         hand: hand.min(2) as usize,
+                        quality: Quality::load(b.get(3).copied().unwrap_or(1)),
+                        pacer: Pacer::default(),
                     };
                 }
             }
         }
+        action(app, 10 + self.device.quality as i32);
         action(app, if self.device.bars { 2 } else { 1 });
     }
     pub fn device_back(&mut self, v: &mut View) {
@@ -89,9 +95,9 @@ impl App {
         let tall = v.portrait();
         for (i, key) in ["haptics", "fullscreen"].iter().enumerate() {
             let y = if tall {
-                -87. + 98. * i as f32
+                -122. + 68. * i as f32
             } else {
-                -102. + 68. * i as f32
+                -127. + 48. * i as f32
             };
             let on = if i == 0 {
                 !self.device.silent
@@ -103,7 +109,7 @@ impl App {
                 160.,
                 y,
                 104.,
-                if tall { 76. } else { 54. },
+                if tall { 56. } else { 41. },
                 if on { "✓" } else { "○" },
                 on,
             ) {
@@ -124,7 +130,7 @@ impl App {
         }
         v.label(
             0.,
-            if tall { 105. } else { 36. },
+            if tall { 2. } else { -38. },
             495.,
             19.,
             v.fg,
@@ -133,15 +139,55 @@ impl App {
         for (i, key) in ["standard", "leftHand", "rightHand"].iter().enumerate() {
             if v.button(
                 (i as f32 - 1.) * 168.,
-                if tall { 184. } else { 101. },
+                if tall { 57. } else { 1. },
                 160.,
-                if tall { 78. } else { 56. },
+                if tall { 61. } else { 44. },
                 v.t(key),
                 self.device.hand == i,
             ) {
                 self.device.hand = i;
                 changed = true;
             }
+        }
+        v.label(
+            0.,
+            if tall { 137. } else { 54. },
+            490.,
+            19.,
+            v.fg,
+            v.t("performance"),
+        );
+        for (i, key) in ["eco", "balanced", "nativeRate"].iter().enumerate() {
+            let q = Quality::load(i as u8);
+            let y = if tall { 205. } else { 101. };
+            let x = (i as f32 - 1.) * 182.;
+            if v.button(
+                x,
+                y,
+                174.,
+                if tall { 72. } else { 49. },
+                v.t(key),
+                self.device.quality == q,
+            ) {
+                self.device.quality = q;
+                self.device.pacer = Pacer::default();
+                changed = true;
+                if let Some(app) = &self.mobile {
+                    action(app, 10 + i as i32);
+                }
+            }
+            v.label(
+                x,
+                y + if tall { 53. } else { 39. },
+                174.,
+                15.,
+                if self.device.quality == q {
+                    v.mint
+                } else {
+                    v.muted
+                },
+                ["30 FPS", "60 FPS", v.t("screenRate")][i],
+            );
         }
         if changed {
             if let Some(root) = self.mobile.as_ref().and_then(|a| a.internal_data_path()) {
@@ -151,6 +197,7 @@ impl App {
                         self.device.silent as u8,
                         self.device.bars as u8,
                         self.device.hand as u8,
+                        self.device.quality as u8,
                     ],
                 )
                 .is_err()

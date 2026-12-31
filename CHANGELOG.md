@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Windows 5.1.0 e Android 0.9-dev
+
+- Android com perfis Econômico, Equilibrado e Fluidez máxima. A escolha é local e não altera o progresso.
+- Windows e Android reutilizam o traçado das flechas, limitam a grade à região visível e reduzem as atualizações em repouso.
+- Testes de cadência, enquadramento e rotação na fase 2.000.
+
 ## Windows 5.0.1 e Android 0.8-dev
 
 - O contador de jogadas fica vermelho e em negrito enquanto houver mais flechas que jogadas. O mapa mostra o limite em vez dos bônus necessários.

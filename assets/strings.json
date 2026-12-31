@@ -1,4 +1,9 @@
 ﻿{
+ "performance":["Desempenho","Performance","性能","प्रदर्शन","Rendimiento","الأداء","Performances","কর্মক্ষমতা","Performa","کارکردگی"],
+ "eco":["Econômico","Battery saver","省电","बैटरी बचत","Ahorro","توفير الطاقة","Économie","সাশ্রয়ী","Hemat daya","بچت"],
+ "balanced":["Equilibrado","Balanced","均衡","संतुलित","Equilibrado","متوازن","Équilibré","ভারসাম্যপূর্ণ","Seimbang","متوازن"],
+ "nativeRate":["Fluidez máxima","Max smoothness","极致流畅","अधिकतम सहजता","Máxima fluidez","أقصى سلاسة","Fluidité max.","সর্বোচ্চ মসৃণতা","Paling lancar","زیادہ روانی"],
+ "screenRate":["Taxa da tela","Display rate","屏幕刷新率","स्क्रीन दर","Tasa de pantalla","معدل الشاشة","Fréquence écran","স্ক্রিনের হার","Laju layar","اسکرین کی شرح"],
  "playMore":["Jogar","Play","开始","खेलें","Jugar","العب","Jouer","খেলুন","Main","کھیلیں"],
  "closet":["Estilo","Style","风格","शैली","Estilo","النمط","Style","শৈলী","Gaya","انداز"],
  "stars":["Estrelas","Stars","星星","सितारे","Estrellas","نجوم","Étoiles","তারা","Bintang","ستارے"],

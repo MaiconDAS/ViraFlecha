@@ -17,6 +17,29 @@ import java.util.Arrays;
 public final class GameActivity extends NativeActivity {
     static { System.loadLibrary("viraflecha"); }
     private static native void back();
+    private int quality = 1;
+    // Request a compatible native refresh rate without switching resolution.
+    private void applyRefresh() {
+        Display display = getWindowManager().getDefaultDisplay();
+        Display.Mode current = display.getMode();
+        float highest = current.getRefreshRate(), compatible = Float.MAX_VALUE;
+        int target = quality == 0 ? 30 : 60;
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() != current.getPhysicalWidth()
+                    || mode.getPhysicalHeight() != current.getPhysicalHeight()) continue;
+            float rate = mode.getRefreshRate();
+            highest = Math.max(highest, rate);
+            int multiple = Math.round(rate / target);
+            if (multiple >= 1 && Math.abs(rate - multiple * target) < 0.5f)
+                compatible = Math.min(compatible, rate);
+        }
+        WindowManager.LayoutParams attrs = getWindow().getAttributes();
+        float rate = quality == 2 || compatible == Float.MAX_VALUE ? highest : compatible;
+        if (attrs.preferredRefreshRate != rate) {
+            attrs.preferredRefreshRate = rate;
+            getWindow().setAttributes(attrs);
+        }
+    }
     private boolean fullscreen = true;
     private long lastPulse;
 
@@ -34,7 +57,7 @@ public final class GameActivity extends NativeActivity {
     }
     @Override public void onWindowFocusChanged(boolean active) {
         super.onWindowFocusChanged(active);
-        if (active) applyBars();
+        if (active) { applyBars(); applyRefresh(); }
     }
     private void applyBars() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -109,6 +132,7 @@ public final class GameActivity extends NativeActivity {
     public void action(int id) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
+            if (id >= 10 && id <= 12) { quality = id - 10; applyRefresh(); return; }
             if (id == 6) { installUpdate(true); return; }
             if (id == 0) { moveTaskToBack(true); return; }
             if (id == 1 || id == 2) { fullscreen = id == 1; applyBars(); return; }

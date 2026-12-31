@@ -63,6 +63,18 @@ impl Camera {
         self.origin
             + project(vec2((j % self.w) as f32, (j / self.w) as f32), self.turned) * self.cell
     }
+    fn visible(&self, g: &Game) -> [i32; 4] {
+        let a = self.coords(self.bounds.min);
+        let b = self.coords(self.bounds.max);
+        let lo = a.min(b).floor() - Vec2::splat(1.);
+        let hi = a.max(b).ceil() + Vec2::splat(1.);
+        [
+            (lo.x as i32).max(0),
+            (lo.y as i32).max(0),
+            (hi.x as i32).min(g.b.w - 1),
+            (hi.y as i32).min(g.b.h - 1),
+        ]
+    }
     fn coords(&self, p: Pos2) -> Vec2 {
         inverse((p - self.origin) / self.cell, self.turned)
     }
@@ -282,14 +294,15 @@ pub fn paint(
     if picking {
         p.rect_filled(cam.bounds, 0, rgb(0x10132a));
     }
+    let [x0, y0, x1, y1] = cam.visible(g);
     if grid {
-        for i in 0..g.b.w {
+        for i in x0..=x1 {
             p.line_segment(
                 [cam.point(i), cam.point(i + g.b.w * (g.b.h - 1))],
                 Stroke::new(1f32, v.ink.gamma_multiply(0.16)),
             );
         }
-        for i in 0..g.b.h {
+        for i in y0..=y1 {
             p.line_segment(
                 [cam.point(i * g.b.w), cam.point((i + 1) * g.b.w - 1)],
                 Stroke::new(1f32, v.ink.gamma_multiply(0.16)),
@@ -297,21 +310,33 @@ pub fn paint(
         }
     }
     if s > 5. {
-        for (j, &i) in g.b.grid.iter().enumerate() {
-            if g.s.cells[i] == 1 || grid {
-                let at = cam.point(j as i32);
-                if cam.bounds.contains(at) {
-                    p.circle_filled(at, (s * 0.052).max(1.), v.muted.gamma_multiply(0.38));
+        for y in y0..=y1 {
+            for x in x0..=x1 {
+                let j = (y * g.b.w + x) as usize;
+                let i = g.b.grid[j];
+                if g.s.cells[i] == 1 || grid {
+                    let at = cam.point(j as i32);
+                    if cam.bounds.contains(at) {
+                        p.circle_filled(at, (s * 0.052).max(1.), v.muted.gamma_multiply(0.38));
+                    }
                 }
             }
         }
     }
+    let mut points = Vec::with_capacity(g.b.longest + 2);
     let mut moving = false;
     for (i, q) in g.b.pieces.iter().enumerate() {
         let anim = g.anim[i];
         let age = v.now - anim.at;
         let gone = g.s.cells[i] == 1;
         if gone && (v.reduced || age >= anim.duration()) {
+            continue;
+        }
+        let [left, top, right, bottom] = q.bounds;
+        if guide != Some(i)
+            && (v.reduced || age >= anim.duration())
+            && (right < x0 || left > x1 || bottom < y0 || top > y1)
+        {
             continue;
         }
         let d = if q.d.abs() == 1 {
@@ -403,14 +428,23 @@ pub fn paint(
         }
         if gone && shift > 0. && trail != 0 {
             let opacity = ((anim.duration() - age) / 0.043).clamp(0., 1.) as f32;
-            crate::trails::draw(&p, trail, v.light && !picking, s, shift, opacity, |t| {
-                if t >= n as f32 {
-                    return head + d * s * (t - n as f32);
-                }
-                let j = n - t as usize;
-                cam.point(q.path[j])
-                    .lerp(cam.point(q.path[j - 1]), t.fract())
-            });
+            crate::trails::draw(
+                &p,
+                trail,
+                v.light && !picking,
+                v.quality,
+                s,
+                shift,
+                opacity,
+                |t| {
+                    if t >= n as f32 {
+                        return head + d * s * (t - n as f32);
+                    }
+                    let j = n - t as usize;
+                    cam.point(q.path[j])
+                        .lerp(cam.point(q.path[j - 1]), t.fract())
+                },
+            );
         }
         if gone && age >= 0. && age < anim.duration() {
             let t = (age / anim.duration()) as f32;
@@ -428,8 +462,10 @@ pub fn paint(
                 power_flash(v, &p, head, d, s, t, effect);
             }
         }
-        let mut points = Vec::with_capacity(q.path.len() + 2);
-        if shift < n as f32 {
+        points.clear();
+        if shift == 0. {
+            points.extend(q.corners.iter().rev().map(|&j| cam.point(j)));
+        } else if shift < n as f32 {
             let k = n - shift as usize;
             points.push(
                 cam.point(q.path[k])
@@ -496,8 +532,9 @@ fn power_flash(v: &View, p: &Painter, origin: Pos2, d: Vec2, cell: f32, t: f32, 
             let radius = if id == 1 { r } else { r * 0.62 };
             p.circle_stroke(origin, radius, pen);
             if id == 1 {
-                for i in 0..6 {
-                    let ray = Vec2::angled(i as f32 * std::f32::consts::TAU / 6.);
+                let count = v.quality.particles(6);
+                for i in 0..count {
+                    let ray = Vec2::angled(i as f32 * std::f32::consts::TAU / count as f32);
                     path(
                         origin + ray * (r + unit * 0.12),
                         origin + ray * (r + unit * 0.36),
@@ -553,6 +590,49 @@ mod camera_tests {
     use super::*;
     fn area(w: f32, h: f32) -> Rect {
         Rect::from_min_size(pos2(8., 44.), vec2(w, h))
+    }
+    #[test]
+    fn clipping_keeps_visible_segments() {
+        let mut g = Game::new(0, 2000, 6, None, 0.);
+        for p in &g.b.pieces {
+            let length: i32 = p
+                .corners
+                .windows(2)
+                .map(|ab| {
+                    ((ab[1] % g.b.w) - (ab[0] % g.b.w)).abs()
+                        + ((ab[1] / g.b.w) - (ab[0] / g.b.w)).abs()
+                })
+                .sum();
+            assert_eq!(length as usize + 1, p.path.len());
+        }
+        for size in [area(390., 662.), area(920., 420.)] {
+            for scale in [0.5, 1., 3., 5.] {
+                for pan in [[0., 0.], [32., -12.], [-71., 29.]] {
+                    g.s.zoom = scale;
+                    g.s.pan = pan;
+                    let c = Camera::fit(size, size.height() > size.width(), &g, 8.);
+                    let [l, t, r, b] = c.visible(&g);
+                    let mut count = 0;
+                    for p in &g.b.pieces {
+                        let [x, y, u, z] = p.bounds;
+                        let draw = x <= r && u >= l && y <= b && z >= t;
+                        count += draw as usize;
+                        for &j in &p.path {
+                            if size.contains(c.point(j)) {
+                                assert!(
+                                    draw && (l..=r).contains(&(j % g.b.w))
+                                        && (t..=b).contains(&(j / g.b.w))
+                                );
+                            }
+                        }
+                    }
+                    if scale == 5. && pan == [0., 0.] {
+                        println!("5x: {count} of {}", g.b.pieces.len());
+                        assert!(count < g.b.pieces.len() / 3);
+                    }
+                }
+            }
+        }
     }
     #[test]
     fn rotated_board_hit_tests() {

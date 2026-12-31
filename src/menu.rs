@@ -258,7 +258,12 @@ impl App {
     pub fn menu(&mut self, ui: &mut Ui, v: &View) {
         let s =
             (v.area.width() / self.preview.w as f32).max(v.area.height() / self.preview.h as f32);
-        let drift = if !v.reduced && self.page == Page::Home && self.active && v.now < 6. {
+        let drift = if v.quality != crate::performance::Quality::Economy
+            && !v.reduced
+            && self.page == Page::Home
+            && self.active
+            && v.now < 6.
+        {
             v.ctx
                 .request_repaint_after(std::time::Duration::from_millis(33));
             vec2(0., (v.now * std::f64::consts::PI / 6.).sin() as f32 * 8.)
@@ -269,7 +274,7 @@ impl App {
             v.area.center() + drift - vec2(self.preview.w as f32, self.preview.h as f32) * s * 0.5;
         for a in &self.preview.pieces {
             let path = a
-                .path
+                .corners
                 .iter()
                 .map(|j| {
                     origin + vec2((j % self.preview.w) as f32, (j / self.preview.w) as f32) * s

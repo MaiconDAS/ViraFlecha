@@ -60,6 +60,10 @@ Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e
 
 Cada poder ganhou uma animação própria. As brancas liberadas pela laranja recebem uma marca temporária. Escudo, cura e multiplicador também aparecem no painel da partida. Nenhum efeito altera as regras ou exige esperar para jogar.
 
+## Desempenho no Android
+
+Em **Configurações → Celular**, escolha Econômico (30 FPS), Equilibrado (60 FPS, padrão) ou Fluidez máxima (taxa nativa solicitada à tela). As taxas são limites durante animações e dependem do aparelho. O jogo reduz o trabalho quando a tela está parada. Consulte os [perfis de desempenho](android/README.md#desempenho).
+
 ## Mais
 
 - **Jogar** abre o Desafio diário e o Zen. O diário usa o mesmo mapa médio para todos a cada dia UTC, sem depender de rede ou dos desbloqueios. Zen sorteia um tabuleiro fácil sem limite de vidas ou jogadas. Ambos usam flechas comuns e guardam partidas separadas.
