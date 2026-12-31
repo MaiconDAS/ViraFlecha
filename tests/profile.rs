@@ -28,19 +28,34 @@ fn backup_and_shutdown() {
             std::fs::remove_file(file(&dir, i)).unwrap()
         }
     }
+    std::fs::remove_file(dir.join("ViraFlecha5.initialized")).unwrap();
     std::fs::remove_dir(dir).unwrap();
 }
 #[test]
-#[ignore = "requires external compatibility fixtures"]
-fn compatibility() {
-    let dir = std::path::PathBuf::from(std::env::var_os("VF_FIXTURES").unwrap());
-    let p = unpack(&std::fs::read(dir.join("legacy.vfsave")).unwrap()).unwrap();
-    assert_eq!(p.level, 25);
-    assert_eq!(p.name, "João 李");
-    assert!(p.runs[..3].iter().all(Option::is_some));
-    std::fs::write(dir.join("roundtrip.vfsave"), pack(&p.encode())).unwrap();
-    let f = read(&dir.join("profile")).unwrap();
-    assert!(Profile::decode(&f).is_some());
+fn clean_upgrade_and_recover() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("vf-upgrade-{}", rand::random::<u64>()));
+    fs::create_dir(&dir).unwrap();
+    let old = dir.join("Fluxo-campanha100.txt");
+    fs::write(&old, b"999").unwrap();
+    let (store, mut p) = Store::open(dir.clone()).unwrap();
+    assert!(!old.exists());
+    assert_eq!(p.level, 1);
+    assert!(p.name.is_empty());
+    drop(store);
+    p.name = "Ana".into();
+    p.level = 3;
+    p.top = 2;
+    let b = pack(&p.encode());
+    fs::write(dir.join("ViraFlecha5.pending"), &b).unwrap();
+    for _ in 0..2 {
+        let (store, q) = Store::open(dir.clone()).unwrap();
+        assert_eq!(q.name, "Ana");
+        assert_eq!(q.level, 3);
+        drop(store);
+    }
+    assert!(!dir.join("ViraFlecha5.pending").exists());
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -111,4 +126,47 @@ fn trails_follow_campaign_progress_and_migrate_old_preferences() {
         let q = unpack(&pack(&p.encode())).unwrap();
         assert_eq!(q.pref[11], expected);
     }
+}
+#[test]
+fn new_modes_and_stars() {
+    use viraflecha::engine::*;
+    let mut p = Profile::default();
+    p.name = "Ana".into();
+    let mut g = Game::new(0, 1, 0, None, 0.);
+    p.plus.start(0, 1, 2);
+    assert_eq!(p.plus.stars(&g), 3);
+    g.s.errors = 1;
+    assert_eq!(p.plus.stars(&g), 2);
+    p.plus.start(0, 1, 1);
+    assert_eq!(p.plus.stars(&g), 1);
+    p.plus.daily = 21500;
+    let id = daily_id(p.plus.daily);
+    assert_ne!(id, daily_id(21501));
+    p.runs[10] = Some(Game::new(DAILY, id, 0, None, 0.).s);
+    let mut z = Game::new(ZEN, 20, 0, None, 0.);
+    let i = (0..z.s.cells.len())
+        .find(|&i| z.b.block(&z.s, i, false).is_some())
+        .unwrap();
+    for n in 2..12 {
+        assert!(!z.play(i, n as f64).unwrap().lost);
+    }
+    assert_eq!(z.s.lives, 6);
+    assert_eq!(z.budget(), usize::MAX);
+    p.runs[12] = Some(z.s.clone());
+    p.plus.volumes = [70, 90, 30];
+    p.plus.symbols = true;
+    let q = unpack(&pack(&p.encode())).unwrap();
+    assert_eq!(q.plus.volumes, p.plus.volumes);
+    assert!(q.plus.symbols);
+    assert_eq!(q.runs[10].as_ref().unwrap().id, id);
+    assert_eq!(q.runs[12].as_ref().unwrap().id, 20);
+    for i in 0..z.s.cells.len() {
+        if z.s.cells[i] != 1 {
+            let e = z.play(i, 22.).unwrap();
+            p.record(&z, &e)
+        }
+    }
+    assert_eq!(p.plus.zen_wins, 1);
+    assert_eq!(p.level, 1);
+    assert!(p.book.is_empty());
 }

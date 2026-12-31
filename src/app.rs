@@ -6,6 +6,7 @@ use std::{
 };
 #[derive(Copy, Clone, PartialEq)]
 pub enum Page {
+    Extras,
     Home,
     #[cfg(target_os = "android")]
     Theme,
@@ -21,6 +22,9 @@ pub enum Page {
     Import,
 }
 pub struct App {
+    pub flag_at: f64,
+    pub shield_at: f64,
+    pub changed: f64,
     pub updates: crate::updates::Updates,
     pub streak: crate::streak::Streak,
     pub(crate) viewport_size: Vec2,
@@ -82,6 +86,9 @@ impl App {
             Page::Home
         };
         Ok(Self {
+            flag_at: -5.,
+            shield_at: -5.,
+            changed: 0.,
             updates,
             streak: Default::default(),
             viewport_size: Vec2::ZERO,
@@ -128,7 +135,13 @@ impl App {
         self.audio.send(
             id,
             if self.data.pref[6] == 0 {
-                self.data.pref[5] as f32 * 0.01
+                self.data.pref[5] as f32
+                    * 0.0001
+                    * self.data.plus.volumes[match id {
+                        0 => 0,
+                        2 => 1,
+                        _ => 2,
+                    }] as f32
             } else {
                 0.
             },
@@ -139,6 +152,7 @@ impl App {
         self.pan_start = None;
         self.pinching = false;
         self.dragging = false;
+        self.changed = self.last;
         self.page = page;
         self.sound(3)
     }
@@ -178,7 +192,9 @@ impl App {
         self.start(m, id, 2)
     }
     pub fn start(&mut self, slot: usize, id: usize, action: usize) {
-        let t = if mode(slot) == 0 {
+        let t = if slot >= DAILY {
+            0
+        } else if mode(slot) == 0 {
             tier(id)
         } else {
             self.available()
@@ -203,7 +219,13 @@ impl App {
         self.earned = false;
         self.last = self.since.elapsed().as_secs_f64();
         self.streak = Default::default();
+        self.flag_at = -5.;
+        self.shield_at = -5.;
         self.game = Game::new(slot, id, t, saved, self.last);
+        self.data.plus.start(slot, id, action);
+        if self.data.plus.reduced {
+            self.game.intro = 0.;
+        }
         self.page = Page::Play;
         if self.game.intro > 0. && self.game.lesson == 0 {
             self.sound(8)
@@ -223,7 +245,10 @@ impl App {
         self.snapshot();
         self.persist();
         self.preview = Board::load(0, self.data.level, tier(self.data.level));
-        if self.game.slot == 4 {
+        if self.game.slot >= DAILY {
+            self.tab = 0;
+            self.go(Page::Extras)
+        } else if self.game.slot == 4 {
             self.chosen = self.game.s.id;
             self.go(Page::Map)
         } else {
@@ -231,9 +256,13 @@ impl App {
         }
     }
     fn fire(&mut self, i: usize, now: f64) {
+        let shield = self.game.s.shield;
         let Some(e) = self.game.play(i, now) else {
             return;
         };
+        if self.game.s.shield < shield {
+            self.shield_at = now;
+        }
         self.streak.tap(now, !e.collision);
         #[cfg(target_os = "android")]
         if !self.device.silent {
@@ -263,7 +292,14 @@ impl App {
         }
         let old = self.medals();
         if self.game.left == 0 && mode(slot) == 0 {
-            self.record = self.data.book.get(&s.id).is_none_or(|x| x.2 > s.elapsed);
+            self.record = self
+                .data
+                .book
+                .get(&s.id)
+                .is_none_or(|x| x.2 > s.elapsed || x.1 > s.turns)
+                || self.data.plus.records.get(&s.id).is_some_and(|r| {
+                    r[1] > s.errors + 1 || r[2] < self.data.plus.runs[slot][1] + 1
+                });
         }
         let before = crate::trails::available(self.data.top);
         self.data.record(&self.game, &e);
@@ -284,6 +320,7 @@ impl App {
                 h.lives = 6;
                 h.zoom = 1.;
                 h.pan = [0.; 2];
+                self.flag_at = now;
                 self.data.runs[2 * slot + 1] = Some(h);
                 self.sound(4);
             }
@@ -520,6 +557,23 @@ impl App {
             }
         } else if v.now < g.start + g.intro {
             v.fill(v.area, v.bg.gamma_multiply(0.91), 0.);
+            if !v.reduced {
+                let age = (v.now - g.start) as f32;
+                for i in 0..(8 + s.id / 10 % 12) {
+                    let axis = Vec2::angled(
+                        i as f32 * std::f32::consts::TAU / (8 + s.id / 10 % 12) as f32 + age * 0.65,
+                    );
+                    let p = v.pt(0., -72.);
+                    v.p.line_segment(
+                        [
+                            p + axis * 38. * v.k,
+                            p + axis * (46. + 4. * (age * 7.).sin()) * v.k,
+                        ],
+                        Stroke::new(1.8 * v.k, v.orange),
+                    );
+                }
+                v.ctx.request_repaint();
+            }
             v.crown(v.pt(0., -72.), 26. * v.k, v.orange);
             v.label(0., -24., 400., 17., v.muted, v.fmt("chapter", &[s.id / 10]));
             v.label(0., 23., 570., 39., v.orange, boss_name(v, s.id));
@@ -547,7 +601,7 @@ impl App {
         let s = &g.s;
         let id = s.id;
         let slot = g.slot;
-        if age < 0.55 {
+        if !v.reduced && age < 0.55 {
             v.ctx.request_repaint();
             return;
         }
@@ -583,8 +637,8 @@ impl App {
             }
             return;
         }
-        if age < 3.3 {
-            for i in 0..85 {
+        if !v.reduced && age < 3.3 {
+            for i in 0..if g.boss() { 140 } else { 85 } {
                 let y = ((age - 0.55) as f32 * (0.53 + (i % 7) as f32 * 0.04)
                     - (i % 13) as f32 / 16.)
                     * v.area.height();
@@ -621,7 +675,7 @@ impl App {
                 -79.,
                 42.,
                 35.,
-                if j < stars(s.errors) {
+                if j < self.data.plus.stars(g) {
                     v.orange
                 } else {
                     v.soft
@@ -661,6 +715,10 @@ impl App {
                 v.fmt("earned", &[10 + self.medals()])
             } else if slot == 4 {
                 v.t("atlas").to_owned()
+            } else if slot == DAILY {
+                format!("{}   {}", v.t("record"), clock(self.data.plus.daily_time))
+            } else if slot == ZEN {
+                format!("Zen   ·   {}", self.data.plus.zen_wins)
             } else if slot > 0 {
                 v.t("again").to_owned()
             } else if id == 2000 {
@@ -677,7 +735,9 @@ impl App {
             122.,
             223.,
             49.,
-            v.t(if slot == 4 {
+            v.t(if slot == DAILY {
+                "replay"
+            } else if slot == 4 {
                 "atlas"
             } else if slot == 0 {
                 "next"
@@ -690,25 +750,39 @@ impl App {
             if slot == 4 {
                 self.leave()
             } else if slot > 0 {
-                self.random(slot)
+                if slot == DAILY {
+                    self.daily()
+                } else if slot == ZEN {
+                    self.start(ZEN, rand::random::<usize>() % 1500 + 1, 2)
+                } else {
+                    self.random(slot)
+                }
             } else {
                 self.start(0, self.data.level, 2)
             }
         }
     }
 }
-pub fn boss_name(v: &View, id: usize) -> &'static str {
-    v.t(if id == 2000 {
-        "boss4"
-    } else if id % 1000 == 0 {
-        "boss3"
-    } else if id % 100 == 0 {
-        "boss2"
-    } else if id % 50 == 0 {
-        "boss1"
-    } else {
-        "boss0"
-    })
+pub fn boss_name(v: &View, id: usize) -> String {
+    format!(
+        "{} · {}{}",
+        v.t(if id == 2000 {
+            "boss4"
+        } else if id % 1000 == 0 {
+            "boss3"
+        } else if id % 100 == 0 {
+            "boss2"
+        } else if id % 50 == 0 {
+            "boss1"
+        } else {
+            "boss0"
+        }),
+        [
+            "Al", "Bel", "Cor", "Da", "El", "Fen", "Ga", "Hel", "Io", "Jun", "Kai", "Lum", "Mir",
+            "Nor", "Ori", "Pra", "Sol", "Tal", "Ur", "Val"
+        ][(id / 10 - 1) / 10],
+        ["ris", "ven", "dor", "na", "xis", "thar", "iel", "mos", "ora", "ion"][(id / 10 - 1) % 10]
+    )
 }
 impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
@@ -740,12 +814,14 @@ impl eframe::App for App {
         {
             let dt = (now - self.last.max(self.game.start + self.game.intro)).clamp(0., 5.);
             self.game.s.elapsed += dt;
-            self.data.stats.time += dt;
-            let day_now = today();
-            self.data.days.entry(day_now).or_default().time += dt;
-            self.data
-                .days
-                .retain(|day, _| *day <= day_now && day + 28 > day_now);
+            if self.game.slot < DAILY {
+                self.data.stats.time += dt;
+                let day_now = today();
+                self.data.days.entry(day_now).or_default().time += dt;
+                self.data
+                    .days
+                    .retain(|day, _| *day <= day_now && day + 28 > day_now);
+            }
             if !focused {
                 self.press = None;
                 self.dragging = false;
@@ -830,6 +906,10 @@ impl eframe::App for App {
                 };
                 v.k = (v.area.width() / w).min(v.area.height() / h).min(1.65);
             }
+            if self.page == Page::Extras {
+                v.k = (v.area.width() / 390.).min(v.area.height() / 580.).min(1.5);
+            }
+            self.decorate(&mut v);
             v.fill(v.area, v.bg, 0.);
             if matches!(self.page, Page::Home | Page::Settings) {
                 if self.updates.poll(&v.ctx, self.page == Page::Home) {
@@ -847,7 +927,20 @@ impl eframe::App for App {
             if matches!(self.page, Page::Play | Page::Confirm) {
                 self.gameplay(&v)
             } else {
-                self.menu(ui, &v)
+                self.menu(ui, &v);
+                if !v.reduced {
+                    let a = (self.changed + 0.18 - now) / 0.18;
+                    if a > 0. {
+                        v.fill(v.area, v.bg.gamma_multiply(a.min(1.) as f32), 0.);
+                        ctx.request_repaint();
+                    }
+                    if now < 0.6 && self.page == Page::Home && !v.click {
+                        let t = (now / 0.6) as f32;
+                        v.fill(v.area, v.bg.gamma_multiply((2. - 2. * t).min(1.)), 0.);
+                        v.mark(v.area.center(), 36. * v.k * (1. - t * t));
+                        ctx.request_repaint();
+                    }
+                }
             }
             if self.store.failed.load(std::sync::atomic::Ordering::Relaxed) || v.now < self.until {
                 let err = self.store.failed.load(std::sync::atomic::Ordering::Relaxed);

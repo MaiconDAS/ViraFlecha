@@ -1,8 +1,8 @@
-﻿//! The same distance sampler drives previews and the moving tail on the board.
+//! The same distance sampler drives previews and the moving tail on the board.
 use crate::{app::App, render::arrow, view::*};
 use eframe::egui::*;
-pub const LEVELS: [usize; 9] = [0, 0, 10, 60, 150, 350, 750, 1250, 1800];
-pub const NAMES: [&str; 9] = [
+pub const LEVELS: [usize; 11] = [0, 0, 10, 60, 150, 350, 750, 1250, 1800, 1900, 2000];
+pub const NAMES: [&str; 11] = [
     "trailOff",
     "dew",
     "pulseTrail",
@@ -12,6 +12,8 @@ pub const NAMES: [&str; 9] = [
     "orbit",
     "aurora",
     "eclipse",
+    "nova",
+    "halo",
 ];
 pub fn available(top: usize) -> usize {
     LEVELS.partition_point(|&x| x <= top)
@@ -28,6 +30,8 @@ fn palette(i: usize, light: bool) -> (C, C) {
             (0x154eac, 0x038878),
             (0x086d8f, 0x813ec3),
             (0xa46200, 0x9e3866),
+            (0x015c99, 0x954193),
+            (0x9e6100, 0x826200),
         ]
     } else {
         [
@@ -40,6 +44,8 @@ fn palette(i: usize, light: bool) -> (C, C) {
             (0x82a9ff, 0x83ffe1),
             (0x50efcb, 0xba88ff),
             (0xffdc83, 0xff92b1),
+            (0x64d9ff, 0xc496ff),
+            (0xffc069, 0xfff4ad),
         ]
     };
     let (a, b) = colors[i];
@@ -125,6 +131,20 @@ pub fn draw(
                     line(Vec2::ZERO, if k % 3 == 0 { a } else { b }, scale * 0.06);
                 }
             }
+            9 => {
+                for side in [-1., 1.] {
+                    line(normal * side * u * scale * 0.27, c, scale * 0.065)
+                }
+            }
+            10 => {
+                if k % 4 == 0 {
+                    p.circle_stroke(
+                        start,
+                        scale * (0.07 + u * 0.15),
+                        Stroke::new(1.4_f32, c.gamma_multiply(f)),
+                    );
+                }
+            }
             _ => {}
         }
     }
@@ -133,9 +153,9 @@ impl App {
     pub fn trails(&mut self, v: &View) {
         let unlocked = available(self.data.top);
         for i in 0..NAMES.len() {
-            let x = 188. * ((i % 3) as f32 - 1.);
-            let y = -103. + 94. * (i / 3) as f32;
-            let r = v.rect(x, y, 180., 86.);
+            let x = 141. * ((i % 4) as f32 - if i >= 8 { 1. } else { 1.5 });
+            let y = -103. + 94. * (i / 4) as f32;
+            let r = v.rect(x, y, 136., 86.);
             let hot = v.hot(r);
             let selected = self.data.pref[11] == i;
             let locked = i >= unlocked;
@@ -154,15 +174,15 @@ impl App {
             v.label(
                 x,
                 y - 25.,
-                132.,
+                106.,
                 15.,
                 if selected { v.mint } else { v.fg },
                 v.t(NAMES[i]),
             );
             if selected {
-                v.label(x + 72., y - 25., 19., 15., v.mint, "✓")
+                v.label(x + 56., y - 25., 19., 15., v.mint, "✓")
             }
-            let offset = if hot {
+            let offset = if hot && !v.reduced {
                 v.ctx.request_repaint();
                 ((v.now * 3.6).sin() * 10.) as f32
             } else {

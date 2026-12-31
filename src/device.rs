@@ -1,4 +1,4 @@
-use crate::{app::*, view::View};
+﻿use crate::{app::*, view::View};
 use jni::{
     objects::{JObject, JValue},
     JavaVM,
@@ -52,7 +52,7 @@ impl App {
         }
         let Some(app) = &self.mobile else { return };
         if let Some(p) = app.internal_data_path() {
-            if let Ok(b) = std::fs::read(p.join("device.v1")) {
+            if let Ok(b) = std::fs::read(p.join("device.v5")) {
                 if let [silent, bars, hand] = b[..] {
                     self.device = Device {
                         silent: silent != 0,
@@ -146,7 +146,7 @@ impl App {
         if changed {
             if let Some(root) = self.mobile.as_ref().and_then(|a| a.internal_data_path()) {
                 if std::fs::write(
-                    root.join("device.v1"),
+                    root.join("device.v5"),
                     [
                         self.device.silent as u8,
                         self.device.bars as u8,

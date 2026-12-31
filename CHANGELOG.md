@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## Windows 5.0.0 e Android 0.7-dev
+
+**Mudança incompatível** — o primeiro início apaga o perfil local anterior sem backup. Somente cópias VFS2 são aceitas.
+
+- Nova campanha com 2.000 tabuleiros e 200 chefões, começo acessível e limite de jogadas mais exigente no final.
+- Desafio diário offline, Zen, histórico por fase, estrelas por checkpoint e vidas, títulos, paletas, rastros e segredos.
+- Controles de movimento, identificação numérica de poderes e volume por categoria.
+- Recuperação de gravação interrompida e testes de migração, cobertura e solução dos mapas.
+
 ## Windows 4.3.0 e Android 0.6-dev
 
 Consulta diária ao GitHub Releases e opção manual nas configurações. O jogador pode baixar, adiar ou ignorar uma versão. O atualizador verifica o manifesto assinado e a integridade do arquivo. O Windows reinicia o jogo e o Android exibe o instalador do sistema.

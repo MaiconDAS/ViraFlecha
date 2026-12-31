@@ -1,5 +1,7 @@
 # Android ARM64 · prévia de desenvolvimento
 
+**APK 0.7-dev (código 7)**. Ao abrir pela primeira vez, o jogo apaga os dados locais da campanha anterior sem backup. O menu Mais inclui Desafio diário, Zen, recordes, estilo e ajustes de acessibilidade.
+
 A câmera gira a representação do mapa quando a janela muda entre retrato e paisagem. A fase, o ponto de foco e as coordenadas do progresso permanecem no sistema original. Os controles usam a área disponível fora das barras do sistema.
 
 Toque para soltar uma flecha. Segure para consultar a rota. Arraste com um dedo para deslocar o mapa ou use dois dedos para aproximar e afastar. Com o mapa centralizado em 100%, toque no percentual para ampliar conforme o tamanho das células. Toque outra vez para centralizar e voltar a 100%.

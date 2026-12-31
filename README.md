@@ -1,5 +1,7 @@
 # ViraFlecha
 
+> **A versão 5.0 reinicia o progresso.** Na primeira abertura, Windows e Android apagam o perfil anterior do aplicativo, incluindo nome, preferências, estatísticas e checkpoints. Não há cópia automática desse perfil. Backups de versões anteriores são incompatíveis. As próximas aberturas mantêm as novas partidas.
+
 **2.000 fases de campanha, 200 chefões e 4.500 mapas livres.** ViraFlecha é um jogo de lógica em Rust para Windows e Android. Encontre uma saída para cada seta, abra espaço para as próximas e escolha a hora certa de usar os poderes. A campanha funciona offline, sem limite de tempo, anúncios ou conta online. O nome do jogador e o progresso ficam no dispositivo.
 
 | Plataforma | Download oficial | Instalação |
@@ -54,21 +56,26 @@ Abra **Configurações** no menu. Em **Geral**, escolha o tema claro ou escuro e
 
 ### Rastros e efeitos
 
-**Configurações → Rastros** agora oferece oito estilos com prévia nos temas claro e escuro, além da opção de jogar sem rastro. Orvalho vem ativo. As vitórias nos chefões 10, 60, 150, 350, 750, 1.250 e 1.800 liberam Pulso, Cometa, Brasa, Prisma, Órbita, Aurora e Eclipse. A campanha já concluída conta para os desbloqueios.
+**Configurações → Rastros** agora oferece dez estilos com prévia nos temas claro e escuro, além da opção de jogar sem rastro. Orvalho vem ativo. As vitórias nos chefões 10, 60, 150, 350, 750, 1.250 e 1.800 liberam Pulso, Cometa, Brasa, Prisma, Órbita, Aurora e Eclipse. Supernova e Halo chegam nas fases 1.900 e 2.000.
 
 Cada poder ganhou uma animação própria. As brancas liberadas pela laranja recebem uma marca temporária. Escudo, cura e multiplicador também aparecem no painel da partida. Nenhum efeito altera as regras ou exige esperar para jogar.
 
-As versões a partir da 4.1 leem os saves anteriores. Para voltar à 4.0 ou exportar um backup para a 3.3, selecione Orvalho antes de fechar o jogo ou gerar a cópia. As versões antigas não entendem a preferência extra dos demais estilos, inclusive Sem rastro.
+## Mais
+
+- **Jogar** abre o Desafio diário e o Zen. O diário usa o mesmo mapa médio para todos a cada dia UTC, sem depender de rede ou dos desbloqueios. Zen sorteia um tabuleiro fácil sem limite de vidas ou jogadas. Ambos usam flechas comuns e guardam partidas separadas.
+- **Recorde** reúne tempo, jogadas, erros, sequência, tentativas, estrelas e o histórico semanal. Retomar o checkpoint ou continuar uma partida não conta como nova tentativa.
+- **Estilo** mostra títulos e paletas nas fases 10, 100, 500 e 1.400, flechas nas fases 1.600 e 2.000 e três conquistas secretas.
+- **Configurações** permite reduzir movimentos, identificar poderes por números e ajustar três volumes relativos ao volume geral.
 
 ![Estilos de rastro e fases de desbloqueio](docs/rastros.png)
 
 ## Campanha
 
-Cada um dos 200 capítulos tem nove fases comuns e um chefão. A quantidade de setas nas fases comuns cresce linearmente de 180 até 452, com arredondamento. O chefão multiplica a quantidade da fase anterior por 2, por 2,25 nas fases múltiplas de 50 ou por 2,5 nas múltiplas de 100. As fases 1.000 e 2.000 usam 3 e 4 vezes, respectivamente. Vale somente o maior multiplicador.
+Cada capítulo traz nove fases comuns e um chefão. A fase 1 tem 90 setas em 40 × 22 casas. O limite de jogadas só começa a exigir economia depois da fase 200. A pressão cresce até a fase 600 e se intensifica a partir da 1.400. O último chefão tem 2.622 setas, 341 camadas de bloqueio e 2.314 jogadas. A dificuldade varia entre mapas do mesmo capítulo.
 
-A tela de conclusão mostra tempo, erros, jogadas e o maior número de setas retiradas em uma jogada. O combo visual mede acertos consecutivos separadamente. Vencer sem erros rende três estrelas, com um ou dois erros rende duas e com três ou mais rende uma. O tempo começa após a apresentação e continua ao voltar ao checkpoint.
+A tela de conclusão mostra tempo, erros, jogadas e o maior número de setas retiradas em uma jogada. O combo visual mede acertos consecutivos separadamente. Concluir vale uma estrela. Sem restaurar o checkpoint, são duas. Sem restauração e sem perder vidas, são três. O tempo começa após a apresentação e continua ao voltar ao checkpoint.
 
-Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. O desbloqueio usa as vitórias registradas no perfil. Ao importar progresso antigo, o jogo mantém o número da fase até o limite de 2.000.
+Vença 2, 10, 20, 100 e 200 chefões para liberar as flechas Rubi, Esmeralda, Dourada, Diamante e Lendária. O desbloqueio usa as vitórias registradas no perfil.
 
 ## Mapa e perfil
 
@@ -113,7 +120,7 @@ Uma camada reúne as setas que poderiam sair juntas depois que todas as camadas 
 
 ## Como vencer
 
-Cada mapa começa com duas ou três saídas em cantos distintos. Cada uma permite remover pelo menos cinco setas sem abrir os outros cantos. Há uma solução verificada a partir de cada saída.
+Cada mapa começa com duas ou três saídas em cantos distintos. Há uma solução verificada a partir de cada saída.
 
 Cada retirada manual bem-sucedida usa uma jogada. Esvazie o tabuleiro antes de esgotar o limite. As retiradas automáticas economizam jogadas.
 
@@ -143,12 +150,7 @@ O nome aparece no menu. Em **Perfil**, clique no lápis para alterá-lo sem perd
 
 ## Dados locais
 
-O jogo não envia estatísticas pela rede. No Android, o perfil fica no armazenamento interno do aplicativo. O APK não oferece exportação manual nem sincronização. Desinstalar o aplicativo ou limpar os dados pode apagar o progresso. Cada perfil do Windows tem seus próprios arquivos em %LOCALAPPDATA%. Os nomes antigos foram mantidos para preservar o progresso entre versões.
-
-| Arquivo | Conteúdo |
-| --- | --- |
-| Fluxo-campanha100.txt | Número da fase desbloqueada |
-| Fluxo-campanha100.txt.viraflecha | Tema, histórico de vitórias, maior combo, volume, silêncio e grade |
+O jogo não envia estatísticas pela rede. No Android, o perfil fica no armazenamento interno do aplicativo. O APK não oferece exportação manual nem sincronização. Desinstalar o aplicativo ou limpar os dados pode apagar o progresso. Cada perfil do Windows tem seus próprios arquivos em %LOCALAPPDATA%. Os arquivos ViraFlecha5.0 a ViraFlecha5.14 contêm os dados do perfil. ViraFlecha5.initialized marca a limpeza inicial. ViraFlecha5.pending permite concluir uma gravação interrompida e é removido ao terminar.
 
 O salvamento automático registra o tabuleiro, vidas, jogadas, poderes, tempo, zoom e posição após cada lance. Os arquivos com sufixo `.run3.*` guardam partidas, `.half2.*` guardam checkpoints, `.book3` guarda recordes e `.stats3` guarda o perfil. O sufixo `.name` guarda o nome. Para migrar entre PCs, use o menu de backup. Compartilhar só o executável não transfere seu histórico.
 
@@ -164,7 +166,7 @@ Instale o Rust estável x64 no Windows com as ferramentas de compilação do Vis
 .\Compilar.cmd test
 ~~~
 
-O script executa os testes e gera **dist/ViraFlecha.exe**. Para compilar sem testes, use `.\Compilar.cmd`. Para executar apenas a suíte, use `cargo test --release --locked`. A verificação opcional de compatibilidade usa arquivos externos em VF_FIXTURES e fica desativada por padrão.
+O script executa os testes e gera **dist/ViraFlecha.exe**. Para compilar sem testes, use `.\Compilar.cmd`. Para executar apenas a suíte, use `cargo test --release --locked`.
 
 O [projeto Android ARM64](android/README.md) é experimental e inclui prévias de celular e tablet, controles por toque e instruções de montagem. Após instalar o alvo com `rustup target add aarch64-linux-android`, use `cargo check --lib --locked --target aarch64-linux-android`. A verificação não gera um APK. A implementação usa Rust, uma atividade Java baseada em NativeActivity, JNI e áudio AAudio. Para gerar o APK, execute `pwsh -File android/Build-Test.ps1` com o ambiente descrito no guia Android.
 
@@ -178,11 +180,7 @@ O [projeto Android ARM64](android/README.md) é experimental e inclui prévias d
 
 O teste de poderes percorre uma solução por saída nas 33.500 combinações de tabuleiro e conjunto de flechas. Os testes de salvamento usam perfis temporários.
 
-O [analisador histórico da versão 3.3](https://github.com/MaiconDAS/ViraFlecha/blob/v3.3.0/tests/Analyze.cs) gerou [as métricas](assets/Strategy.csv) com 32 simulações por mapa. Metade delas adia o uso das laranjas. A nota pondera derrotas por limite (31%), pressão por bônus (24%), camadas (18%), escolhas com impactos diferentes (17%) e empates locais (10%). No Modo livre, a referência usa apenas a laranja. As simulações estimam a dificuldade e não representam uma contagem exaustiva de soluções.
-
-A suíte em Rust verifica 83.735 rotas e compara a distribuição das flechas e os limites com uma referência da versão 3.3.
-
-A verificação histórica da campanha base executa **606.098 jogadas** com o bônus dinâmico. O relatório registra uma solução possível, sem afirmar que ela é a mais curta.
+Para reproduzir os 2.000 mapas fixos, use `cargo run --release --locked --example campaign -- 2000`. O gerador testa cada saída e simula 32 ordens de retirada por fase. As [métricas](assets/Strategy.csv) são estimativas, não taxas de sucesso de pessoas. A suíte verifica a ocupação integral da campanha e percorre 83.786 rotas com os limites reais, somando 27.316.640 jogadas. Veja o [relatório](docs/validacao.csv).
 
 ## Licença e créditos
 

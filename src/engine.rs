@@ -6,11 +6,17 @@ pub const MEDALS: [usize; 5] = [2, 10, 20, 100, 200];
 pub fn tier(id: usize) -> usize {
     UNLOCK.partition_point(|v| *v <= id)
 }
+pub const DAILY: usize = 5;
+pub const ZEN: usize = 6;
+pub fn daily_id(day: usize) -> usize {
+    (day % 1500 * 997 + 271) % 1500 + 1
+}
 pub fn mode(slot: usize) -> usize {
-    if slot == 4 {
-        0
-    } else {
-        slot
+    match slot {
+        4 => 0,
+        DAILY => 2,
+        ZEN => 1,
+        _ => slot,
     }
 }
 pub fn stage_index(m: usize, id: usize) -> usize {
@@ -25,8 +31,11 @@ pub fn goal(m: usize, id: usize, t: usize) -> usize {
         return 0;
     }
     let i = stage_index(m, id);
-    include_bytes!("../assets/Limits.bin")[if m == 0 { i } else { 2000 + (i - 2000) * 7 + t }]
-        as usize
+    if m == 0 {
+        let raw = include_bytes!("../assets/Limits.bin");
+        return raw[i] as usize + raw[33500 + i] as usize * 256;
+    }
+    include_bytes!("../assets/Limits.bin")[2000 + (i - 2000) * 7 + t] as usize
 }
 pub static METRICS: LazyLock<Vec<[usize; 9]>> = LazyLock::new(|| {
     include_str!("../assets/Strategy.csv")
@@ -95,6 +104,9 @@ impl Board {
         let offset =
             |i: usize| u32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap()) as usize;
         let data = &bytes[offset(idx)..offset(idx + 1)];
+        Self::decode(data, t)
+    }
+    pub fn decode(data: &[u8], t: usize) -> Self {
         let (w, h) = (data[0] as i32, data[1] as i32);
         let mut grid = vec![usize::MAX; (w * h) as usize];
         let mut pieces = Vec::new();
@@ -310,6 +322,17 @@ impl Game {
         let m = mode(slot);
         let t = saved.as_ref().map_or(t, |v| v.tier);
         let b = Board::load(m, id, t);
+        Self::from_board(slot, id, t, saved, now, b)
+    }
+    pub fn from_board(
+        slot: usize,
+        id: usize,
+        t: usize,
+        saved: Option<Snap>,
+        now: f64,
+        b: Board,
+    ) -> Self {
+        let m = mode(slot);
         let n = b.pieces.len();
         let fresh = saved.is_none();
         let s = saved.unwrap_or_else(|| Snap {
@@ -349,7 +372,11 @@ impl Game {
         }
     }
     pub fn budget(&self) -> usize {
-        self.s.budget(mode(self.slot))
+        if self.slot == ZEN {
+            usize::MAX
+        } else {
+            self.s.budget(mode(self.slot))
+        }
     }
     pub fn exhausted(&self) -> bool {
         self.left > 0 && self.s.picks == 0 && self.budget() == 0
@@ -381,7 +408,7 @@ impl Game {
             let guarded = self.s.cells[i] != 2 && self.s.shield > 0;
             if guarded {
                 self.s.shield -= 1
-            } else if self.s.cells[i] != 2 {
+            } else if self.s.cells[i] != 2 && self.slot != ZEN {
                 self.s.cells[i] = 2;
                 self.s.lives -= 1;
                 self.s.errors += 1;

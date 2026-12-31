@@ -34,7 +34,7 @@ impl App {
             if mode(g.slot) == 0 {
                 v.fmt("level", &[s.id])
             } else {
-                format!("{} #{}", v.t(MODES[g.slot]), s.id)
+                format!("{} #{}", v.t(mode_key(g.slot)), s.id)
             },
         );
         if g.boss() {
@@ -49,7 +49,10 @@ impl App {
                 0.
             }
         };
-        for j in 0..6 {
+        if g.slot == ZEN {
+            v.text(pt(a.width() / k / 2., 39.), 82. * k, 23. * k, v.mint, "∞");
+        }
+        for j in 0..if g.slot == ZEN { 0 } else { 6 } {
             let h = if j < s.lives { pulse(j) } else { 0. };
             if h > 0. {
                 let m = pos2(x + (j as f32 - 2.5) * 28. * k, pt(0., 39.).y - 18. * k);
@@ -111,7 +114,17 @@ impl App {
             ),
             (79., g.left, v.mint, "arrows"),
         ] {
-            v.text(right(dx, 29.), 100. * k, 23. * k, color, n);
+            v.text(
+                right(dx, 29.),
+                100. * k,
+                23. * k,
+                color,
+                if n == usize::MAX {
+                    "∞".to_owned()
+                } else {
+                    n.to_string()
+                },
+            );
             v.text(
                 right(dx, 56.),
                 105. * k,
@@ -138,12 +151,13 @@ impl App {
         } else {
             v.muted
         };
+        let wave = self.feedback(v, bar, k);
         let mid = bar.center();
         v.p.line_segment([mid, mid - vec2(0., 17. * k)], Stroke::new(2. * k, flag));
         v.p.add(Shape::convex_polygon(
             vec![
                 mid - vec2(0., 17. * k),
-                mid + vec2(13., -13.) * k,
+                mid + vec2(13., -13. + wave) * k,
                 mid - vec2(0., 9. * k),
             ],
             flag,
@@ -252,7 +266,15 @@ impl App {
     pub fn menu(&mut self, ui: &mut Ui, v: &View) {
         let s =
             (v.area.width() / self.preview.w as f32).max(v.area.height() / self.preview.h as f32);
-        let origin = v.area.center() - vec2(self.preview.w as f32, self.preview.h as f32) * s * 0.5;
+        let drift = if !v.reduced && self.page == Page::Home && self.active && v.now < 6. {
+            v.ctx
+                .request_repaint_after(std::time::Duration::from_millis(33));
+            vec2(0., (v.now * std::f64::consts::PI / 6.).sin() as f32 * 8.)
+        } else {
+            Vec2::ZERO
+        };
+        let origin =
+            v.area.center() + drift - vec2(self.preview.w as f32, self.preview.h as f32) * s * 0.5;
         for a in &self.preview.pieces {
             let path = a
                 .path
@@ -264,6 +286,7 @@ impl App {
             v.p.line(path, Stroke::new(0.13 * s, v.ink.gamma_multiply(0.42)));
         }
         match self.page {
+            Page::Extras => self.extras(v),
             Page::Home => self.home(v),
             #[cfg(target_os = "android")]
             Page::Theme => self.choose_theme(v),
@@ -371,7 +394,8 @@ impl App {
             }),
             true,
         );
-        let free = v.button(-182., 176., 295., 43., v.t("free"), false);
+        let extra = v.button(-106., 176., 143., 43., v.t("extras"), false);
+        let free = v.button(-258., 176., 143., 43., v.t("free"), false);
         v.fill(v.rect(-5., 42., 1., 297.), v.soft, 0.);
         v.fill(v.rect(179., -49., 334., 128.), v.tile, 16.);
         v.fill(v.rect(179., 115., 334., 169.), v.tile, 16.);
@@ -418,6 +442,10 @@ impl App {
         } else if settings {
             self.tab = 0;
             self.go(Page::Settings)
+        } else if extra {
+            self.chosen = self.data.level;
+            self.tab = 0;
+            self.go(Page::Extras)
         } else if free {
             self.go(Page::Free)
         } else if play || v.enter {
@@ -563,7 +591,7 @@ impl App {
             500.,
             24.,
             v.fg,
-            format!("{}   •   {}", v.t(MODES[mode(slot)]), v.fmt("level", &[id])),
+            format!("{}   •   {}", v.t(mode_key(slot)), v.fmt("level", &[id])),
         );
         let saved = self.saved(slot, id, false);
         let half = self.saved(slot, id, true);
@@ -578,7 +606,11 @@ impl App {
                     "♥ {}    •    {} {}    •    {} {}    •    {}",
                     s.lives,
                     v.t("moves"),
-                    s.budget(mode(slot)),
+                    if slot == ZEN {
+                        "∞".to_owned()
+                    } else {
+                        s.budget(mode(slot)).to_string()
+                    },
                     v.t("arrows"),
                     s.left(),
                     clock(s.elapsed)
@@ -807,7 +839,11 @@ impl App {
             -210.,
             285.,
             42.,
-            format!("{}     ✎", self.data.name),
+            format!(
+                "{}   ·   {}    ✎",
+                self.data.name,
+                v.t(&format!("rank{}", self.data.plus.title))
+            ),
             false,
         ) {
             self.editing = self.data.name.clone();

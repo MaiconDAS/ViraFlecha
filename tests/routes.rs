@@ -15,6 +15,19 @@ fn every_opening() {
         for powers in if m == 0 { t..=t } else { 0..=6 } {
             let mut g = Game::new(m, id, powers, None, 0.);
             let n = g.b.pieces.len();
+            if m == 0 {
+                let mut seen = vec![false; g.b.grid.len()];
+                for (i, p) in g.b.pieces.iter().enumerate() {
+                    for &cell in &p.path {
+                        let j = cell as usize;
+                        assert!(!seen[j]);
+                        assert_eq!(g.b.grid[j], i);
+                        seen[j] = true;
+                    }
+                }
+                assert!(seen.iter().all(|x| *x));
+                assert_eq!(goal(m, id, powers), METRICS[idx][4]);
+            }
             assert_eq!(n, METRICS[idx][8]);
             digest.update((n as u16).to_le_bytes());
             digest.update([goal(m, id, powers) as u8]);
@@ -48,10 +61,10 @@ fn every_opening() {
             }
         }
     }
-    // Recorded from the tagged C# 3.3.0 decoder: arrow counts, limits and power IDs in map order.
+    // Campaign 5 and original free play: arrow counts, limits and power IDs in map order.
     assert_eq!(
         format!("{:X}", digest.finalize()),
-        "C3946B80200DD5D795567F766B1C6DC2F0287084E0A2AA762E5B1CAA963D909C"
+        "45726932FD13B27A1C6DB25DFA493994374CB49F8CAAF13E422C39D3E0A60E28"
     );
     println!("{count} routes, {moves} moves");
 }

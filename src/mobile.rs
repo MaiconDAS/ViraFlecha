@@ -74,7 +74,7 @@ impl App {
         let title = if mode(g.slot) == 0 {
             v.fmt("level", &[s.id])
         } else {
-            format!("{} #{}", v.t(MODES[g.slot]), s.id)
+            format!("{} #{}", v.t(mode_key(g.slot)), s.id)
         };
         v.text(
             at(100., 23.),
@@ -85,7 +85,10 @@ impl App {
         );
         let heart = if tall { w / 2. } else { w / 2. - 7. };
         let y = if tall { 62. } else { 23. };
-        for j in 0..6 {
+        if g.slot == ZEN {
+            v.text(at(heart, y), 82. * k, 23. * k, v.mint, "∞");
+        }
+        for j in 0..if g.slot == ZEN { 0 } else { 6 } {
             let flash = ((v.now - g.hud_flash[j]) / 0.4) as f32;
             let heal = (0.0..1.).contains(&flash) && j < s.lives;
             v.text(
@@ -123,7 +126,17 @@ impl App {
             ),
             (w - 47., g.left, "arrows", v.mint),
         ] {
-            v.text(at(x, 16.), 82. * k, 18. * k, color, n);
+            v.text(
+                at(x, 16.),
+                82. * k,
+                18. * k,
+                color,
+                if n == usize::MAX {
+                    "∞".to_owned()
+                } else {
+                    n.to_string()
+                },
+            );
             v.text(
                 at(x, 34.),
                 80. * k,
@@ -142,12 +155,13 @@ impl App {
         } else {
             v.muted
         };
+        let wave = self.feedback(v, bar, k);
         let m = bar.center();
         v.p.line_segment([m, m - Vec2::Y * 12. * k], Stroke::new(1.6 * k, c));
         v.p.add(Shape::convex_polygon(
             vec![
                 m - vec2(0., 12.) * k,
-                m + vec2(9., -9.) * k,
+                m + vec2(9., -9. + wave) * k,
                 m - vec2(0., 6.) * k,
             ],
             c,
@@ -344,7 +358,8 @@ impl App {
             }),
             true,
         );
-        let free = v.button(0., 97., 296., 48., v.t("free"), false);
+        let extra = v.button(76., 97., 144., 48., v.t("extras"), false);
+        let free = v.button(-76., 97., 144., 48., v.t("free"), false);
         let map = v.button(-76., 158., 144., 48., v.t("atlas"), false);
         let profile = v.button(76., 158., 144., 48., v.t("profile"), false);
         let settings = v.button(0., 218., 296., 48., v.t("settings"), false);
@@ -353,6 +368,10 @@ impl App {
             self.go(Page::Map)
         } else if play || v.enter {
             self.request(0, id)
+        } else if extra {
+            self.chosen = self.data.level;
+            self.tab = 0;
+            self.go(Page::Extras)
         } else if free {
             self.go(Page::Free)
         } else if profile {

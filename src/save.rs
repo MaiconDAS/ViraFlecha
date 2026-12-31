@@ -1,4 +1,4 @@
-//! Windows 3.x profile and VFS1 backup codec, shared by all front ends.
+﻿//! Campaign 5 profile and VFS2 backup codec, shared by all front ends.
 use crate::engine::*;
 use chrono::{Datelike, Local};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,9 @@ pub fn today() -> usize {
     Local::now().date_naive().num_days_from_ce() as usize - 1
 }
 pub fn file(root: &Path, i: usize) -> PathBuf {
+    root.join(format!("ViraFlecha5.{i}"))
+}
+fn legacy_file(root: &Path, i: usize) -> PathBuf {
     let tail = match i {
         0 => return root.join("Fluxo-campanha100.txt"),
         1 => String::new(),
@@ -67,7 +70,7 @@ fn ints(data: &mut Vec<u8>, values: &[usize]) {
     }
 }
 pub fn pack(data: &Parts) -> Vec<u8> {
-    let mut out = b"VFS1".to_vec();
+    let mut out = b"VFS2".to_vec();
     for v in data {
         if let Some(b) = v {
             ints(&mut out, &[b.len()]);
@@ -88,7 +91,7 @@ pub fn unpack(bytes: &[u8]) -> Option<Profile> {
         return None;
     }
     let mut rd = Read(payload);
-    if rd.bytes(4)? != b"VFS1" {
+    if rd.bytes(4)? != b"VFS2" {
         return None;
     }
     let mut files = Parts::default();
@@ -282,7 +285,156 @@ impl Stats {
     }
 }
 #[derive(Clone)]
+pub struct Progress {
+    pub reduced: bool,
+    pub symbols: bool,
+    pub accent: usize,
+    pub title: usize,
+    pub volumes: [usize; 3],
+    pub daily: usize,
+    pub daily_time: f64,
+    pub daily_wins: usize,
+    pub zen_wins: usize,
+    pub secrets: usize,
+    pub runs: [[usize; 3]; 7], // checkpoint used, current streak, best streak
+    pub records: BTreeMap<usize, [usize; 3]>, // starts, minimum errors + 1, best streak
+}
+impl Default for Progress {
+    fn default() -> Self {
+        Self {
+            reduced: false,
+            symbols: false,
+            accent: 0,
+            title: 0,
+            volumes: [100; 3],
+            daily: 0,
+            daily_time: 0.,
+            daily_wins: 0,
+            zen_wins: 0,
+            secrets: 0,
+            runs: [[0; 3]; 7],
+            records: BTreeMap::new(),
+        }
+    }
+}
+impl Progress {
+    fn encode(&self, b: &mut Vec<u8>) {
+        ints(
+            b,
+            &[
+                self.reduced as usize,
+                self.symbols as usize,
+                self.accent,
+                self.title,
+                self.daily,
+                self.daily_wins,
+                self.zen_wins,
+                self.secrets,
+            ],
+        );
+        ints(b, &self.volumes);
+        b.extend(self.daily_time.to_le_bytes());
+        for run in self.runs {
+            ints(b, &run)
+        }
+        ints(b, &[self.records.len()]);
+        for (&id, row) in &self.records {
+            ints(b, &[id]);
+            ints(b, row)
+        }
+    }
+    fn decode(r: &mut Read) -> Option<Self> {
+        let mut p = Self {
+            reduced: r.int()? != 0,
+            symbols: r.int()? != 0,
+            accent: r.int()?,
+            title: r.int()?,
+            daily: r.int()?,
+            daily_wins: r.int()?,
+            zen_wins: r.int()?,
+            secrets: r.int()?,
+            volumes: [r.int()?, r.int()?, r.int()?],
+            daily_time: r.time()?,
+            ..Default::default()
+        };
+        if p.volumes.iter().any(|&x| x > 100) || p.accent > 4 || p.title > 4 {
+            return None;
+        }
+        for run in &mut p.runs {
+            *run = [r.int()?, r.int()?, r.int()?];
+        }
+        let count = r.int()?;
+        if count > 2000 {
+            return None;
+        }
+        for _ in 0..count {
+            let id = r.int()?;
+            if !(1..=2000).contains(&id) {
+                return None;
+            }
+            p.records.insert(id, [r.int()?, r.int()?, r.int()?]);
+        }
+        Some(p)
+    }
+    pub fn start(&mut self, slot: usize, id: usize, action: usize) {
+        if action == 2 {
+            self.runs[slot] = [0; 3];
+            if mode(slot) == 0 {
+                self.records.entry(id).or_default()[0] += 1;
+            }
+        }
+        if action == 1 {
+            self.runs[slot] = [1, 0, self.runs[slot][2]];
+        }
+    }
+    pub fn stars(&self, g: &Game) -> usize {
+        if self.runs[g.slot][0] != 0 {
+            1
+        } else if g.s.errors == 0 {
+            3
+        } else {
+            2
+        }
+    }
+    pub fn track(&mut self, g: &Game, e: &Event) {
+        let row = &mut self.runs[g.slot];
+        row[1] = if e.collision { 0 } else { row[1] + 1 };
+        row[2] = row[2].max(row[1]);
+        if g.slot != ZEN && row[2] >= 25 {
+            self.secrets |= 1;
+        }
+        if g.slot != ZEN && e.taken >= 7 {
+            self.secrets |= 2;
+        }
+        if g.left != 0 {
+            return;
+        }
+        if g.boss() && g.s.errors == 0 && row[0] == 0 {
+            self.secrets |= 4;
+        }
+        if g.slot == DAILY {
+            if self.daily_time == 0. {
+                self.daily_wins += 1;
+            }
+            if self.daily_time == 0. || g.s.elapsed < self.daily_time {
+                self.daily_time = g.s.elapsed.max(0.001)
+            }
+        }
+        if g.slot == ZEN {
+            self.zen_wins += 1;
+        }
+        if mode(g.slot) == 0 {
+            let best = self.records.entry(g.s.id).or_default();
+            if best[1] == 0 || g.s.errors + 1 < best[1] {
+                best[1] = g.s.errors + 1;
+            }
+            best[2] = best[2].max(row[2]);
+        }
+    }
+}
+#[derive(Clone)]
 pub struct Profile {
+    pub plus: Progress,
     pub name: String,
     pub level: usize,
     pub top: usize,
@@ -290,11 +442,12 @@ pub struct Profile {
     pub book: BTreeMap<usize, (usize, usize, f64)>,
     pub stats: Stats,
     pub days: BTreeMap<usize, Stats>,
-    pub runs: [Option<Snap>; 10],
+    pub runs: [Option<Snap>; 14],
 }
 impl Default for Profile {
     fn default() -> Self {
         Self {
+            plus: Progress::default(),
             name: String::new(),
             level: 1,
             top: 0,
@@ -331,7 +484,7 @@ impl Profile {
                 *p.pref.get_mut(i)? = line.trim().parse().ok()?
             }
         }
-        if p.pref[5] > 100 || p.pref[8] >= 10 || p.pref[9] >= 15 {
+        if p.pref[5] > 100 || p.pref[8] >= 10 || p.pref[9] >= 17 {
             return None;
         }
         if let Some(b) = &data[2] {
@@ -354,6 +507,22 @@ impl Profile {
                 p.stats.n[5] *= 8;
                 for day in p.days.values_mut() {
                     day.n[5] *= 8
+                }
+            } else if r.0[0] == 2 {
+                r.byte()?;
+                p.plus = Progress::decode(&mut r)?;
+                for i in 10..14 {
+                    let n = r.int()?;
+                    if n > 0 {
+                        let s = Snap::decode(r.bytes(n)?, i / 2, i % 2 == 1, p.level)?;
+                        if i / 2 == DAILY && (s.id != daily_id(p.plus.daily) || s.tier != 0) {
+                            return None;
+                        }
+                        p.runs[i] = Some(s);
+                    }
+                }
+                if !r.0.is_empty() {
+                    return None;
                 }
             } else if r.0 != [1] {
                 return None;
@@ -416,7 +585,16 @@ impl Profile {
             ints(&mut stats, &[*day]);
             s.encode(&mut stats)
         }
-        stats.push(1);
+        stats.push(2);
+        self.plus.encode(&mut stats);
+        for i in 10..14 {
+            let b = self.runs[i]
+                .as_ref()
+                .map(|s| s.encode(i / 2, i % 2 == 1))
+                .unwrap_or_default();
+            ints(&mut stats, &[b.len()]);
+            stats.extend(b);
+        }
         files[3] = Some(stats);
         let mut book = vec![];
         ints(&mut book, &[self.top, self.book.len()]);
@@ -425,12 +603,16 @@ impl Profile {
             book.extend(time.to_le_bytes())
         }
         files[4] = Some(book);
-        for (i, v) in self.runs.iter().enumerate() {
+        for (i, v) in self.runs[..10].iter().enumerate() {
             files[i + 5] = v.as_ref().map(|s| s.encode(i / 2, i % 2 == 1))
         }
         files
     }
     pub fn record(&mut self, g: &Game, e: &Event) {
+        self.plus.track(g, e);
+        if g.slot >= DAILY {
+            return;
+        }
         self.stats.track(g, e);
         self.days.entry(today()).or_default().track(g, e);
         if g.left != 0 {
@@ -443,7 +625,7 @@ impl Profile {
         self.pref[4] = self.pref[4].max(s.combo);
         if mode(g.slot) == 0 {
             let x = self.book.entry(s.id).or_insert((0, usize::MAX, f64::MAX));
-            x.0 = x.0.max(stars(s.errors));
+            x.0 = x.0.max(self.plus.stars(g));
             x.1 = x.1.min(s.turns);
             x.2 = x.2.min(s.elapsed);
             if g.slot == 0 {
@@ -454,15 +636,6 @@ impl Profile {
                 }
             }
         }
-    }
-}
-pub fn stars(n: usize) -> usize {
-    if n == 0 {
-        3
-    } else if n <= 2 {
-        2
-    } else {
-        1
     }
 }
 fn install(root: &Path, old: &mut Parts, new: Parts) -> io::Result<()> {
@@ -482,6 +655,18 @@ fn install(root: &Path, old: &mut Parts, new: Parts) -> io::Result<()> {
     }
     Ok(())
 }
+// Replay a complete, checksummed save if shutdown interrupts a multi-file write.
+fn journal(root: &Path, old: &mut Parts, new: Parts) -> io::Result<()> {
+    if *old == new {
+        return Ok(());
+    }
+    let pending = root.join("ViraFlecha5.pending");
+    let tmp = root.join(format!(".vf-save-{}.tmp", std::process::id()));
+    fs::write(&tmp, pack(&new))?;
+    fs::rename(tmp, &pending)?;
+    install(root, old, new)?;
+    fs::remove_file(pending)
+}
 pub struct Store {
     tx: Option<mpsc::Sender<Parts>>,
     worker: Option<thread::JoinHandle<()>>,
@@ -490,7 +675,27 @@ pub struct Store {
 impl Store {
     pub fn open(root: PathBuf) -> io::Result<(Self, Profile)> {
         fs::create_dir_all(&root)?;
+        let marker = root.join("ViraFlecha5.initialized");
+        if !marker.try_exists()? {
+            for i in 0..15 {
+                let old = legacy_file(&root, i);
+                if old.try_exists()? {
+                    fs::remove_file(old)?;
+                }
+            }
+            #[cfg(target_os = "android")]
+            if root.join("device.v1").try_exists()? {
+                fs::remove_file(root.join("device.v1"))?;
+            }
+            fs::write(marker, b"5")?;
+        }
         let mut last = read(&root)?;
+        if let Ok(raw) = fs::read(root.join("ViraFlecha5.pending")) {
+            if let Some(p) = unpack(&raw) {
+                install(&root, &mut last, p.encode())?;
+                fs::remove_file(root.join("ViraFlecha5.pending"))?;
+            }
+        }
         let profile = Profile::decode(&last).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -505,7 +710,7 @@ impl Store {
                 for newer in rx.try_iter() {
                     next = newer
                 }
-                let result = install(&root, &mut last, next);
+                let result = journal(&root, &mut last, next);
                 error.store(result.is_err(), std::sync::atomic::Ordering::Relaxed);
             }
         });

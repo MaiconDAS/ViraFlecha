@@ -131,7 +131,8 @@ pub fn arrow(
 ) {
     let tip = *pts.last().unwrap();
     let width = (s * [
-        0.178, 0.135, 0.17, 0.14, 0.19, 0.145, 0.20, 0.13, 0.15, 0.16, 0.15, 0.15, 0.16, 0.14, 0.18,
+        0.178, 0.135, 0.17, 0.14, 0.19, 0.145, 0.20, 0.13, 0.15, 0.16, 0.15, 0.15, 0.16, 0.14,
+        0.18, 0.14, 0.17,
     ][style])
         .max(0.9);
     if hot {
@@ -147,7 +148,7 @@ pub fn arrow(
         );
     }
     let point = |x, y| tip + s * (d * x + d.rot90() * y);
-    let color = if c == v.ink && style >= 10 {
+    let color = if c == v.ink && (10..=14).contains(&style) {
         rgb([0xfd5973, 0x28c995, 0xe3ae37, 0x4abcff, 0xb28afa][style - 10])
     } else {
         c
@@ -160,6 +161,28 @@ pub fn arrow(
         ));
     };
     match style {
+        15 => {
+            for x in [-0.16, 0.12] {
+                p.add(Shape::convex_polygon(
+                    vec![
+                        point(x + 0.22, 0.),
+                        point(x, 0.18),
+                        point(x - 0.17, 0.),
+                        point(x, -0.18),
+                    ],
+                    color,
+                    Stroke::NONE,
+                ));
+            }
+        }
+        16 => {
+            p.circle_filled(tip, s * 0.21, v.bg);
+            p.circle_stroke(tip, s * 0.21, Stroke::new(width * 0.65, color));
+            p.line(
+                vec![point(0.12, -0.2), point(0.35, 0.), point(0.12, 0.2)],
+                Stroke::new(width * 0.7, color),
+            );
+        }
         1 | 3 => {
             for i in 0..if style == 3 { 2 } else { 1 } {
                 let x = 0.28 - i as f32 * 0.31;
@@ -236,6 +259,11 @@ pub fn arrow(
             }
         }
     }
+    if v.symbols && power != 0 {
+        let at = pts[0];
+        p.circle_filled(at, s * 0.39, v.bg);
+        v.text(at, s * 0.78, s * 0.68, c, power);
+    }
 }
 pub fn paint(
     v: &View,
@@ -283,7 +311,7 @@ pub fn paint(
         let anim = g.anim[i];
         let age = v.now - anim.at;
         let gone = g.s.cells[i] == 1;
-        if gone && age >= anim.duration() {
+        if gone && (v.reduced || age >= anim.duration()) {
             continue;
         }
         let d = if q.d.abs() == 1 {
@@ -318,7 +346,7 @@ pub fn paint(
             }
         }
         let mut shift = 0.;
-        if age < anim.duration() {
+        if !v.reduced && age < anim.duration() {
             moving = true;
             if gone && age >= 0. {
                 let f = (age / anim.duration()) as f32;

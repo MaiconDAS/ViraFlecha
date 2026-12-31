@@ -17,6 +17,13 @@ pub const LANG: [&str; 10] = [
     "اردو",
 ];
 pub const GEMS: [&str; 5] = ["ruby", "emerald", "gold", "diamond", "legend"];
+pub fn mode_key(slot: usize) -> &'static str {
+    match slot {
+        5 => "daily",
+        6 => "zen",
+        _ => MODES[crate::engine::mode(slot)],
+    }
+}
 pub const MODES: [&str; 4] = ["campaign", "easy", "medium", "hard"];
 static WORDS: LazyLock<HashMap<String, [String; 10]>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../assets/strings.json").trim_start_matches('\u{feff}'))
@@ -85,6 +92,8 @@ pub fn fonts(ctx: &Context) {
 }
 pub struct View {
     pub ctx: Context,
+    pub reduced: bool,
+    pub symbols: bool,
     pub p: Painter,
     pub area: Rect,
     pub k: f32,
@@ -166,6 +175,8 @@ impl View {
         };
         let [bg, panel, tile, soft, fg, ink, muted, mint, red, orange] = palette.map(rgb);
         Self {
+            reduced: false,
+            symbols: false,
             ctx,
             p: ui.painter().clone(),
             area,
@@ -209,7 +220,11 @@ impl View {
                 0xbdccf4, 0xff9948, 0x44bbff, 0x72ec83, 0xcc88ff, 0xffde46, 0xffffff,
             ]
         };
-        rgb(a[n as usize])
+        if n == 0 {
+            self.ink
+        } else {
+            rgb(a[n as usize])
+        }
     }
     pub fn pt(&self, x: f32, y: f32) -> Pos2 {
         self.area.center() + vec2(x, y) * self.k
@@ -276,7 +291,13 @@ impl View {
             (false, true) => self.soft,
             _ => self.tile,
         };
-        self.fill(r, c, 12.);
+        let bump = if self.reduced {
+            0.
+        } else {
+            self.ctx
+                .animate_bool_with_time(Id::new(("pop", x.to_bits(), y.to_bits())), hot, 0.12)
+        };
+        self.fill(r.expand(bump * 1.6 * self.k), c, 12.);
         self.label(
             x,
             y,
