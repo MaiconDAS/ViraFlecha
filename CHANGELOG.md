@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Windows 4.2.1 e Android 0.4-dev
+
+O combo dura 4 segundos desde o último acerto. Uma linha discreta sob o contador mostra quanto tempo resta e volta a encher a cada acerto.
+
 ## Windows 4.2.0 e Android 0.3-dev
 
 - Combo visual de acertos no rodapé nas duas plataformas.

@@ -30,7 +30,7 @@ try {
     (Get-Content "$source/AndroidManifest.xml" -Raw).Replace('<manifest ', '<manifest package="com.maicondas.viraflecha" ') |
         Set-Content AndroidManifest.xml -Encoding utf8NoBOM
     & "$tools/aapt2.exe" compile --dir "$source/res" -o res.zip
-    & "$tools/aapt2.exe" link -I "$env:ANDROID_HOME/platforms/android-35/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 0.3-dev -o base.apk res.zip
+    & "$tools/aapt2.exe" link -I "$env:ANDROID_HOME/platforms/android-35/android.jar" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 35 --version-code 4 --version-name 0.4-dev -o base.apk res.zip
     $sdk = "$env:ANDROID_HOME/platforms/android-35/android.jar"
     New-Item -Type Directory -Force classes | Out-Null
     javac --release 8 -classpath $sdk -d classes "$source/java/GameActivity.java"
